@@ -71,6 +71,28 @@ python3 demo/demo.py all
 If the last line says **"The Rust programs produced exactly the same results as the original COBOL
 programs."**, you are ready. Make the terminal font large (Ctrl and + in most terminals).
 
+## In the browser: every demo on one page
+
+```sh
+python3 demo/web.py
+```
+
+This opens <http://127.0.0.1:8765/> in the browser (only this computer can reach it). The page does what the
+commands below do, without typing them:
+
+- **Nightly batch**: buttons for *Run COBOL*, *Run Rust*, *Compare results* and *Run all*, the programs' messages
+  as they come, and a table of the five output files marked IDENTICAL or DIFFERENT. *Side by side* shows a
+  file from both runs next to each other, scrolling together, with any differing line highlighted
+  (*differences only* hides the identical lines). *As web pages* shows the customer statements from both runs.
+- **Online screens**: the original COBOL screens on the left and the Rust screens on the right, each started
+  with its own button and its own copy of the data. Click a screen to type into it; the buttons under it send
+  Enter, F3, F7, F8 and the other keys (some browsers keep F1, F3 or F5 for themselves). *Compare every screen*
+  runs the screen comparison of Demo 3.
+
+Each button runs the same `demo.py` command as the steps below, so the results are the same files in
+`demo/out/`. `Ctrl+C` in the terminal stops the page; `--port 9000` picks another port, `--no-browser` does not open
+one. The online screens need Linux.
+
 ## Demo 1: one after the other (5 minutes)
 
 Use a single terminal. Run the old system first, then the new one, then compare.

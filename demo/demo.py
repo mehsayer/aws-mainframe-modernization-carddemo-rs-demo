@@ -9,6 +9,7 @@ programs, then compare what they produced.
     python3 demo/demo.py online-cobol   # the same screens, ORIGINAL COBOL programs (CICS bridge)
     python3 demo/demo.py online-compare # replay the scripted terminal sessions on both, compare every screen
     python3 demo/demo.py all            # cobol, rust, compare in one go
+    python3 demo/web.py                 # all of the above in the browser, on one page
 
 Results go to demo/out/cobol and demo/out/rust, with the same file names on both sides:
   posting-log.txt   console output of the daily posting program

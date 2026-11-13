@@ -318,3 +318,12 @@ more per frame); GitHub's runners are a mix. Reproduced without such a CPU: 512 
 every time, 384 did not. The message and the restored terminal were not affected, only the way the process ended. Now
 SIGABRT goes back to its default action when a fault is passed on, and `stack_overflow_with_a_small_signal_stack` checks it
 on every CPU. Version 1.0.1 has the seven fuzzing fixes, the low-priority findings and this one.
+
+### 2026-11-13: the demo in the browser
+`demo/web.py` (standard library only) serves `demo/web/index.html` on 127.0.0.1 and runs `demo.py`'s commands for it:
+the batch runs with their output as it comes, a table of the five outputs with a side-by-side view of each (differing
+lines marked, from difflib) and both statement pages scrolling together; the online screens of both systems in two
+pseudo-terminals of 80 x 26 (demo.py online-cobol / online), drawn by a small terminal emulator in the page, so it needs
+no internet; and online-compare. Requests must come from this machine (Host check) and from the page (X-Demo header on
+every POST). Checked in headless Chromium: all five outputs identical, a planted difference shown, sign-on, card list,
+F8 and bill payment on both sides with the same transaction number. Guide: docs/DEMO.md, "In the browser".

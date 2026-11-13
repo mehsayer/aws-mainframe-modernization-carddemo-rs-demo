@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CardDemo Live Demo</title>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --ink: #1c2230; --muted: #5d6677; --line: #dde1e8;
+  --accent: #2456c9; --accent-ink: #ffffff; --ok: #19794a; --ok-bg: #e2f4ea; --bad: #b42323; --bad-bg: #fbe5e5;
+  --warn-bg: #fff3d6; --left-bg: #fde8e8; --right-bg: #e3f5e9; --change-bg: #fff1c9;
+  --console-bg: #11151c; --console-ink: #d6dbe4; --console-dim: #8792a5;
+  --mono: ui-monospace, "DejaVu Sans Mono", "Cascadia Mono", Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12151b; --panel: #1a1f27; --ink: #e3e7ee; --muted: #98a2b3; --line: #2c3340;
+    --accent: #6d9bff; --accent-ink: #0d1220; --ok: #5fd39a; --ok-bg: #173527; --bad: #ff8a8a; --bad-bg: #3d1d1f;
+    --warn-bg: #3a3017; --left-bg: #3d1d1f; --right-bg: #173527; --change-bg: #3a3017;
+    --console-bg: #0b0e13; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12151b; --panel: #1a1f27; --ink: #e3e7ee; --muted: #98a2b3; --line: #2c3340;
+  --accent: #6d9bff; --accent-ink: #0d1220; --ok: #5fd39a; --ok-bg: #173527; --bad: #ff8a8a; --bad-bg: #3d1d1f;
+  --warn-bg: #3a3017; --left-bg: #3d1d1f; --right-bg: #173527; --change-bg: #3a3017;
+  --console-bg: #0b0e13; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { display: flex; align-items: center; gap: 16px; padding: 14px 24px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+header h1 { font-size: 18px; margin: 0; font-weight: 650; }
+header h1 span { color: var(--muted); font-weight: 450; }
+nav { display: flex; gap: 4px; margin-left: auto; }
+nav button { border: 0; background: none; color: var(--muted); padding: 7px 14px; border-radius: 7px; font: inherit; font-weight: 550; cursor: pointer; }
+nav button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+.env { display: flex; gap: 8px; font-size: 12.5px; }
+.chip { padding: 2px 9px; border-radius: 99px; background: var(--ok-bg); color: var(--ok); white-space: nowrap; }
+.chip.bad { background: var(--bad-bg); color: var(--bad); }
+main { padding: 20px 24px 40px; max-width: 1800px; margin: 0 auto; }
+section[hidden] { display: none; }
+.lead { color: var(--muted); margin: 0 0 16px; max-width: 900px; }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.step { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.step h3 { margin: 0; font-size: 15px; }
+.step p { margin: 0; color: var(--muted); font-size: 13.5px; flex: 1; }
+.btn { border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); border-radius: 7px; padding: 7px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+.btn.ghost { background: none; color: var(--accent); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.small { padding: 3px 10px; font-size: 13px; font-weight: 550; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 1100px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.card > .head { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.card > .head h2 { font-size: 14.5px; margin: 0; }
+.card > .head .sub { color: var(--muted); font-size: 13px; }
+.card > .head .right { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.console { background: var(--console-bg); color: var(--console-ink); font: 13px/1.5 var(--mono); padding: 10px 14px; margin: 0; height: 330px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+.console .say { color: #ffffff; font-weight: 700; }
+.console .dim { color: var(--console-dim); }
+.console .good { color: #63e09b; font-weight: 700; }
+.console .badl { color: #ff7b7b; font-weight: 700; }
+table.results { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.results th, table.results td { text-align: left; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+table.results th { color: var(--muted); font-weight: 550; font-size: 12.5px; }
+table.results td.num { font-variant-numeric: tabular-nums; text-align: right; }
+table.results th.num { text-align: right; }
+table.results tr:last-child td { border-bottom: 0; }
+.badge { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 5px; letter-spacing: .03em; }
+.badge.same { background: var(--ok-bg); color: var(--ok); }
+.badge.diff { background: var(--bad-bg); color: var(--bad); }
+.badge.none { color: var(--muted); font-weight: 500; }
+.verdict { padding: 12px 14px; font-weight: 650; border-top: 1px solid var(--line); }
+.verdict.ok { color: var(--ok); background: var(--ok-bg); }
+.verdict.bad { color: var(--bad); background: var(--bad-bg); }
+.verdict:empty { display: none; }
+#viewer { margin-top: 16px; }
+.panes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.pane { min-width: 0; }
+.pane + .pane { border-left: 1px solid var(--line); }
+.pane .label { font-size: 12.5px; font-weight: 650; color: var(--muted); padding: 6px 12px; border-bottom: 1px solid var(--line); text-transform: uppercase; letter-spacing: .05em; }
+.code { height: 62vh; overflow: auto; font: 12.5px/18px var(--mono); }
+.code div { white-space: pre; padding: 0 12px 0 0; min-height: 18px; width: max-content; min-width: 100%; }
+.code div i { display: inline-block; width: 5.2em; padding-right: 10px; text-align: right; color: var(--muted); font-style: normal; user-select: none; opacity: .7; }
+.code div.change { background: var(--change-bg); }
+.code div.left, .code div.right { background: var(--left-bg); }
+.code div.right { background: var(--right-bg); }
+.code div.gap { background: repeating-linear-gradient(45deg, transparent 0 6px, var(--line) 6px 7px); }
+.code div.skip { color: var(--muted); font-style: italic; padding-left: 12px; }
+iframe.stmt { width: 100%; height: 66vh; border: 0; background: #fff; display: block; }
+label.toggle { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: center; cursor: pointer; }
+/* terminals */
+.terms { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 1250px) { .terms { grid-template-columns: minmax(0, 1fr); } }
+.term-wrap { background: #000; padding: 10px; overflow-x: auto; }
+.term { font-family: var(--mono); font-size: var(--tfs, 14px); line-height: 1.22; color: #c7c7c7; background: #000; outline: none; white-space: pre; margin: 0 auto; width: max-content; cursor: text; position: relative; }
+.term:focus { box-shadow: 0 0 0 2px #3c6fe0; }
+.term .b { font-weight: 700; }
+.term .u { text-decoration: underline; text-underline-offset: 2px; }
+.term .cur { background: #39ff7a; color: #000; }
+.term:not(:focus) .cur { background: none; outline: 1px solid #39ff7a; color: inherit; }
+.term .over { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 10px; background: rgba(0,0,0,.72); color: #e8e8e8; font-family: system-ui, sans-serif; font-size: 15px; white-space: normal; text-align: center; padding: 20px; }
+.keys { display: flex; flex-wrap: wrap; gap: 5px; padding: 8px 12px; border-top: 1px solid var(--line); }
+.keys button { font: 12.5px var(--mono); padding: 3px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); color: var(--ink); cursor: pointer; }
+.keys button:disabled { opacity: .4; cursor: default; }
+.state { font-size: 12.5px; color: var(--muted); }
+.state.live { color: var(--ok); font-weight: 600; }
+ol.script { margin: 0; padding: 12px 14px 12px 34px; font-size: 14px; }
+ol.script li { margin: 3px 0; }
+kbd { font: 12px var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--bg); }
+code { font: 13px var(--mono); }
+.mt { margin-top: 16px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>CardDemo <span>· the original COBOL and the Rust translation, side by side</span></h1>
+  <div class="env" id="env"></div>
+  <nav role="tablist">
+    <button role="tab" data-tab="batch" aria-selected="true">Nightly batch</button>
+    <button role="tab" data-tab="online" aria-selected="false">Online screens</button>
+  </nav>
+</header>
+
+<main>
+<!-- ============================================================ batch -->
+<section id="tab-batch">
+  <p class="lead">The nightly jobs post the day's card transactions, add interest, print the transaction report and produce
+  the customer statements. Run them with the original COBOL programs and with the Rust translation, on the same
+  sample data, then let the computer compare every output file.</p>
+  <div class="steps">
+    <div class="step"><h3>1 · Original COBOL</h3><p>The mainframe programs, unchanged, compiled with GnuCOBOL.</p>
+      <button class="btn run" data-cmd="cobol">Run COBOL</button></div>
+    <div class="step"><h3>2 · Rust translation</h3><p>The same jobs, every program from the Rust translation.</p>
+      <button class="btn run" data-cmd="rust">Run Rust</button></div>
+    <div class="step"><h3>3 · Compare</h3><p>Every output file, character for character.</p>
+      <button class="btn run" data-cmd="compare">Compare results</button></div>
+    <div class="step"><h3>All three</h3><p>COBOL, Rust and the comparison in one go.</p>
+      <button class="btn ghost run" data-cmd="all">Run all</button></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <div class="head"><h2>Output</h2><span class="sub" data-jobstate></span></div>
+      <pre class="console" id="console-batch"><span class="dim">Press a button above; the programs' messages appear here.</span></pre>
+    </div>
+    <div class="card">
+      <div class="head"><h2>Results</h2><span class="sub">demo/out/cobol and demo/out/rust</span></div>
+      <table class="results">
+        <thead><tr><th>File</th><th class="num">COBOL</th><th class="num">Rust</th><th>Result</th><th></th></tr></thead>
+        <tbody id="results"></tbody>
+      </table>
+      <div class="verdict" id="verdict"></div>
+    </div>
+  </div>
+  <div class="card" id="viewer" hidden>
+    <div class="head">
+      <h2 id="v-title"></h2><span class="sub" id="v-sub"></span>
+      <div class="right">
+        <label class="toggle" id="v-onlyl"><input type="checkbox" id="v-only"> differences only</label>
+        <button class="btn small ghost" id="v-close">Close</button>
+      </div>
+    </div>
+    <div class="panes" id="v-panes"></div>
+  </div>
+</section>
+
+<!-- ============================================================ online -->
+<section id="tab-online" hidden>
+  <p class="lead">The staff screens. On the left the original COBOL screen programs, on a small stand-in for IBM CICS; on the
+  right the Rust translation. Each side has its own copy of the same sample data, reset when the session starts.
+  Click a screen to type into it.</p>
+  <div class="terms">
+    <div class="card" data-term="cobol">
+      <div class="head"><h2>Original COBOL</h2><span class="state">not started</span>
+        <div class="right"><button class="btn small" data-act="start">Start</button><button class="btn small ghost" data-act="stop" disabled>Stop</button></div></div>
+      <div class="term-wrap"><div class="term" tabindex="0"></div></div>
+      <div class="keys"></div>
+    </div>
+    <div class="card" data-term="rust">
+      <div class="head"><h2>Rust translation</h2><span class="state">not started</span>
+        <div class="right"><button class="btn small" data-act="start">Start</button><button class="btn small ghost" data-act="stop" disabled>Stop</button></div></div>
+      <div class="term-wrap"><div class="term" tabindex="0"></div></div>
+      <div class="keys"></div>
+    </div>
+  </div>
+  <div class="grid2 mt">
+    <div class="card">
+      <div class="head"><h2>Do the same on both sides</h2></div>
+      <ol class="script">
+        <li>User <code>USER0001</code>, password <code>PASSWORD</code> (a full field moves to the next one by itself), <kbd>Enter</kbd>: the <b>Main Menu</b> (<code>ADMIN001</code> for the admin menu).</li>
+        <li><code>1</code> <kbd>Enter</kbd>: <b>Account View</b>. Account <code>00000000001</code> <kbd>Enter</kbd>: balance, limits, name and address.</li>
+        <li><kbd>F3</kbd> back, <code>3</code> <kbd>Enter</kbd>: the <b>Card List</b>. <kbd>F8</kbd> next page; <code>S</code> next to a card and <kbd>Enter</kbd> for its details.</li>
+        <li><kbd>F3</kbd> twice, <code>10</code> <kbd>Enter</kbd>: <b>Bill Payment</b>. Account <code>00000000001</code> <kbd>Enter</kbd>, <code>Y</code> <kbd>Enter</kbd>: the same new transaction number on both sides.</li>
+        <li><kbd>F3</kbd> to the menu, <kbd>F3</kbd> again to sign off.</li>
+      </ol>
+      <p class="lead" style="padding: 0 14px 4px; font-size: 13px">Keys: <kbd>Enter</kbd> sends the screen, <kbd>F3</kbd> back, <kbd>F7</kbd>/<kbd>F8</kbd> page up/down, <kbd>F5</kbd> save,
+      <kbd>Tab</kbd> next field, <kbd>Esc</kbd> clears the screen. The buttons under each screen send the same keys (useful where the browser keeps a key for itself).</p>
+    </div>
+    <div class="card">
+      <div class="head"><h2>Let the computer compare the screens</h2><span class="sub" data-jobstate></span>
+        <div class="right"><button class="btn small run" data-cmd="online-compare">Compare every screen</button></div></div>
+      <pre class="console" id="console-online" style="height: 260px"><span class="dim">Replays the test suite's terminal sessions on both systems and compares every screen: every field, colour, attribute and the cursor. Takes a few minutes.</span></pre>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); Object.assign(e, props); e.append(...kids); return e; };
+
+async function post(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-Demo": "1" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+// ------------------------------------------------------------ tabs
+function showTab(name) {
+  $$("nav [data-tab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
+  $$("main > section").forEach(s => s.hidden = s.id !== "tab-" + name);
+  try { localStorage.setItem("carddemo-tab", name); } catch (_) {}
+  if (name === "online") fitTerms();
+}
+$$("nav [data-tab]").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+{ let t = location.hash.slice(1); try { t = t || localStorage.getItem("carddemo-tab"); } catch (_) {}
+  if (t === "batch" || t === "online") showTab(t); }
+
+// ------------------------------------------------------------ status, results table
+let status = null;
+async function refresh() {
+  try { status = await (await fetch("/api/status")).json(); } catch (_) { return; }
+  $("#env").replaceChildren(
+    el("span", { className: "chip" + (status.cobc ? "" : " bad"), textContent: status.cobc ? "GnuCOBOL found" : "GnuCOBOL missing: COBOL side unavailable" }),
+    ...(status.pty ? [] : [el("span", { className: "chip bad", textContent: "online screens need Linux" })]));
+  const rows = status.files.map(f => {
+    const badge = f.same === null ? el("span", { className: "badge none", textContent: f.cobol === null && f.rust === null ? "not run" : "one side only" })
+      : el("span", { className: "badge " + (f.same ? "same" : "diff"), textContent: f.same ? "IDENTICAL" : "DIFFERENT" });
+    const acts = el("td");
+    if (f.same !== null) {
+      acts.append(el("button", { className: "btn small ghost", textContent: "Side by side", onclick: () => openDiff(f.name) }));
+      if (f.name.endsWith(".html")) acts.append(" ", el("button", { className: "btn small ghost", textContent: "As web pages", onclick: openPages }));
+    }
+    return el("tr", {}, el("td", {}, el("code", { textContent: f.name })),
+      el("td", { className: "num", textContent: f.cobol ?? "–" }), el("td", { className: "num", textContent: f.rust ?? "–" }), el("td", {}, badge), acts);
+  });
+  $("#results").replaceChildren(...rows);
+  const known = status.files.filter(f => f.same !== null);
+  const v = $("#verdict");
+  if (known.length === status.files.length) {
+    const ok = known.every(f => f.same);
+    const lines = known.reduce((n, f) => n + f.rust, 0).toLocaleString("en");
+    v.className = "verdict " + (ok ? "ok" : "bad");
+    v.textContent = ok ? `The Rust programs produced exactly the same results as the original COBOL programs: ${lines} lines, character for character.`
+      : "Differences found: open a file marked DIFFERENT to see them.";
+  } else { v.textContent = ""; v.className = "verdict"; }
+  for (const side of ["cobol", "rust"]) terms[side].setLive(!!(status.terms || {})[side]);
+}
+
+// ------------------------------------------------------------ batch runs
+let running = false;
+function setRunning(on, state, cmd) {
+  running = on;
+  $$(".run").forEach(b => b.disabled = on || (b.dataset.cmd === "cobol" && status && !status.cobc));
+  $$("[data-jobstate]").forEach(s => s.textContent = cmd && s.closest("section") === consoleFor(cmd).closest("section") ? state : "");
+}
+function consoleFor(cmd) { return cmd === "online-compare" ? $("#console-online") : $("#console-batch"); }
+function styled(line) {
+  const span = el("span", { textContent: line + "\n" });
+  if (line.startsWith("==>")) span.className = "say";
+  else if (/IDENTICAL|exactly the same|identical, all tests pass/.test(line)) span.className = "good";
+  else if (/DIFFERENT|Differences found|failed|error/i.test(line)) span.className = "badl";
+  else if (line.startsWith("    ")) span.className = "dim";
+  return span;
+}
+const labels = { cobol: "COBOL run", rust: "Rust run", compare: "comparison", all: "COBOL, Rust, compare", "online-compare": "screen comparison" };
+let jobCmd = null, jobT0 = 0;
+function jobEvents() {
+  const es = new EventSource("/api/job/events");
+  es.addEventListener("start", e => {
+    const j = JSON.parse(e.data); jobCmd = j.cmd; jobT0 = Date.now();
+    consoleFor(j.cmd).replaceChildren();
+    setRunning(j.running, j.running ? `${labels[j.cmd]}: running …` : "", j.cmd);
+  });
+  es.addEventListener("lines", e => {
+    const j = JSON.parse(e.data), c = consoleFor(jobCmd);
+    const stick = c.scrollTop + c.clientHeight >= c.scrollHeight - 30;
+    c.append(...j.lines.map(styled));
+    if (stick) c.scrollTop = c.scrollHeight;
+  });
+  es.addEventListener("end", e => {
+    const j = JSON.parse(e.data);
+    setRunning(false, `${labels[j.cmd]}: ${j.rc === 0 ? "finished" : "ended with return code " + j.rc}`, j.cmd);
+    refresh();
+    if (viewing) openDiff(viewing, true);
+  });
+}
+$$(".run").forEach(b => b.onclick = async () => {
+  try { await post("/api/run", { cmd: b.dataset.cmd }); } catch (err) { alert(err.message); }
+});
+
+// ------------------------------------------------------------ side-by-side viewer
+let viewing = null;
+async function openDiff(name, quiet) {
+  const r = await fetch("/api/diff?file=" + encodeURIComponent(name));
+  if (!r.ok) { if (!quiet) alert("Run both sides first."); return; }
+  const d = await r.json();
+  viewing = name;
+  const changed = d.rows.filter(r => r[0] !== "same").length;
+  $("#v-title").textContent = name;
+  $("#v-sub").textContent = d.same ? `${d.rows.length.toLocaleString("en")} lines, identical on both sides`
+    : `${changed.toLocaleString("en")} of ${d.rows.length.toLocaleString("en")} lines differ`;
+  $("#v-onlyl").hidden = d.same;
+  const only = !d.same && $("#v-only").checked;
+  const [L, R] = [el("div", { className: "code" }), el("div", { className: "code" })];
+  let ln = 0, rn = 0, skipped = 0;
+  const flushSkip = () => { if (skipped) { const t = `… ${skipped} identical lines`; L.append(el("div", { className: "skip", textContent: t })); R.append(el("div", { className: "skip", textContent: t })); skipped = 0; } };
+  const lf = document.createDocumentFragment(), rf = document.createDocumentFragment();
+  for (const [kind, a, b] of d.rows) {
+    if (a !== null) ln++;
+    if (b !== null) rn++;
+    if (only && kind === "same") { skipped++; continue; }
+    if (only) { L.append(lf); R.append(rf); flushSkip(); }
+    lf.append(line(kind, a, a === null ? 0 : ln));
+    rf.append(line(kind, b, b === null ? 0 : rn));
+  }
+  L.append(lf); R.append(rf); flushSkip();
+  syncScroll(L, R);
+  $("#v-panes").replaceChildren(pane("Original COBOL", L), pane("Rust translation", R));
+  $("#viewer").hidden = false;
+  if (!quiet) $("#viewer").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function line(kind, text, n) {
+  if (text === null) return el("div", { className: "gap" }, el("i", { textContent: "" }), " ");
+  return el("div", { className: kind === "same" ? "" : kind }, el("i", { textContent: n }), text || " ");
+}
+function pane(label, body) { return el("div", { className: "pane" }, el("div", { className: "label", textContent: label }), body); }
+function syncScroll(a, b) {
+  let lock = null;
+  const follow = (src, dst) => src.addEventListener("scroll", () => {
+    if (lock && lock !== src) return;
+    lock = src; dst.scrollTop = src.scrollTop; dst.scrollLeft = src.scrollLeft;
+    requestAnimationFrame(() => lock = null);
+  });
+  follow(a, b); follow(b, a);
+}
+function openPages() {
+  viewing = null;
+  const frames = ["cobol", "rust"].map(s => el("iframe", { className: "stmt", src: `/out/${s}/statements.html?t=${Date.now()}`, title: s + " statements" }));
+  $("#v-title").textContent = "statements.html";
+  $("#v-sub").textContent = "the customer statements as web pages; scrolling one scrolls the other";
+  $("#v-onlyl").hidden = true;
+  $("#v-panes").replaceChildren(pane("Original COBOL", frames[0]), pane("Rust translation", frames[1]));
+  let ready = 0;
+  frames.forEach(f => f.onload = () => { if (++ready === 2) bindFrames(frames); });
+  $("#viewer").hidden = false;
+  $("#viewer").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function bindFrames(fr) {  // scroll events of a document fire on its window
+  let lock = null;
+  fr.forEach((f, i) => f.contentWindow.addEventListener("scroll", () => {
+    const o = fr[1 - i];
+    if (lock && lock !== f) return;
+    lock = f; o.contentWindow.scrollTo(f.contentWindow.scrollX, f.contentWindow.scrollY);
+    requestAnimationFrame(() => lock = null);
+  }));
+}
+$("#v-only").onchange = () => viewing && openDiff(viewing, true);
+$("#v-close").onclick = () => { $("#viewer").hidden = true; viewing = null; };
+
+// ------------------------------------------------------------ terminal emulator (the subset the TUI and cargo use)
+const PALETTE = ["#000000", "#cd3131", "#0dbc79", "#e5e510", "#2472c8", "#bc3fbc", "#11a8cd", "#c7c7c7",
+                 "#7f7f7f", "#ff5f5f", "#5fff87", "#ffff5f", "#69a7ff", "#ff7fff", "#5fffff", "#ffffff"];
+function color256(n) {
+  if (n < 16) return PALETTE[n];
+  if (n >= 232) { const v = 8 + (n - 232) * 10; return `rgb(${v},${v},${v})`; }
+  n -= 16; const c = x => x ? 55 + x * 40 : 0;
+  return `rgb(${c(Math.floor(n / 36))},${c(Math.floor(n / 6) % 6)},${c(n % 6)})`;
+}
+class Screen {
+  constructor(rows, cols) { this.rows = rows; this.cols = cols; this.decoder = new TextDecoder("utf-8"); this.reset(); }
+  reset() {
+    this.grid = Array.from({ length: this.rows }, () => this.blank());
+    this.r = 0; this.c = 0; this.wrap = false; this.attr = {}; this.cursor = true;
+    this.top = 0; this.bottom = this.rows - 1; this.saved = [0, 0]; this.state = "text"; this.seq = "";
+  }
+  blank() { return Array.from({ length: this.cols }, () => ({ ch: " ", a: {} })); }
+  write(bytes, reply) {
+    this.reply = reply;
+    for (const ch of this.decoder.decode(bytes, { stream: true })) this.feed(ch);
+  }
+  feed(ch) {
+    const code = ch.codePointAt(0);
+    switch (this.state) {
+      case "text":
+        if (code === 0x1b) { this.state = "esc"; return; }
+        if (code < 0x20 || code === 0x7f) return this.control(code);
+        return this.print(ch);
+      case "esc":
+        this.state = "text";
+        if (ch === "[") { this.state = "csi"; this.seq = ""; }
+        else if (ch === "]") { this.state = "osc"; }
+        else if (ch === "P" || ch === "_" || ch === "^") { this.state = "str"; }
+        else if ("()*+".includes(ch)) { this.state = "charset"; }
+        else if (ch === "7") this.saved = [this.r, this.c];
+        else if (ch === "8") [this.r, this.c] = this.saved;
+        else if (ch === "M") { if (this.r === this.top) this.scroll(-1); else if (this.r > 0) this.r--; }
+        else if (ch === "D") this.lf();
+        else if (ch === "E") { this.c = 0; this.lf(); }
+        else if (ch === "c") this.reset();
+        return;
+      case "charset": this.state = "text"; return;
+      case "osc": case "str":
+        if (code === 7) this.state = "text";
+        else if (code === 0x1b) this.state = "st";
+        return;
+      case "st": this.state = "text"; return;
+      case "csi":
+        if (code >= 0x40 && code <= 0x7e) { this.state = "text"; this.csi(this.seq, ch); }
+        else if (code === 0x1b) this.state = "esc";
+        else this.seq += ch;
+        return;
+    }
+  }
+  control(code) {
+    if (code === 13) { this.c = 0; this.wrap = false; }
+    else if (code === 10 || code === 11 || code === 12) { this.lf(); }
+    else if (code === 8) { if (this.c > 0) this.c--; this.wrap = false; }
+    else if (code === 9) { this.c = Math.min(this.cols - 1, (Math.floor(this.c / 8) + 1) * 8); }
+  }
+  print(ch) {
+    if (this.wrap) { this.c = 0; this.lf(); this.wrap = false; }
+    this.grid[this.r][this.c] = { ch, a: this.attr };
+    if (this.c === this.cols - 1) this.wrap = true; else this.c++;
+  }
+  lf() { this.wrap = false; if (this.r === this.bottom) this.scroll(1); else if (this.r < this.rows - 1) this.r++; }
+  scroll(n) {
+    for (let i = 0; i < Math.abs(n); i++) {
+      if (n > 0) { this.grid.splice(this.top, 1); this.grid.splice(this.bottom, 0, this.blank()); }
+      else { this.grid.splice(this.bottom, 1); this.grid.splice(this.top, 0, this.blank()); }
+    }
+  }
+  erase(r, c0, c1) { for (let c = c0; c < c1; c++) this.grid[r][c] = { ch: " ", a: {} }; }
+  csi(seq, fin) {
+    let priv = "";
+    if (/^[?>=<]/.test(seq)) { priv = seq[0]; seq = seq.slice(1); }
+    if (/[ -\/]/.test(seq)) return;  // intermediate bytes (cursor style etc.)
+    const p = seq.split(";").map(x => parseInt(x.split(":")[0], 10));
+    const n = (i, d = 1) => (Number.isNaN(p[i]) || p[i] === undefined || p[i] === 0) ? d : p[i];
+    const clampR = r => Math.max(0, Math.min(this.rows - 1, r)), clampC = c => Math.max(0, Math.min(this.cols - 1, c));
+    if (priv === "?") {
+      if (fin === "h" || fin === "l") for (const m of p) {
+        if (m === 25) this.cursor = fin === "h";
+        if ((m === 1049 || m === 47 || m === 1047) && (fin === "h") !== !!this.main) {  // alternate screen: the main one comes back
+          if (fin === "h") { this.main = this.grid; this.grid = Array.from({ length: this.rows }, () => this.blank()); }
+          else { this.grid = this.main; this.main = null; }
+        }
+      }
+      return;
+    }
+    if (priv) return;
+    this.wrap = false;
+    switch (fin) {
+      case "H": case "f": this.r = clampR(n(0) - 1); this.c = clampC(n(1) - 1); break;
+      case "A": this.r = clampR(this.r - n(0)); break;
+      case "B": case "e": this.r = clampR(this.r + n(0)); break;
+      case "C": case "a": this.c = clampC(this.c + n(0)); break;
+      case "D": this.c = clampC(this.c - n(0)); break;
+      case "E": this.r = clampR(this.r + n(0)); this.c = 0; break;
+      case "F": this.r = clampR(this.r - n(0)); this.c = 0; break;
+      case "G": case "`": this.c = clampC(n(0) - 1); break;
+      case "d": this.r = clampR(n(0) - 1); break;
+      case "J": {
+        const m = p[0] || 0;
+        if (m === 0) { this.erase(this.r, this.c, this.cols); for (let r = this.r + 1; r < this.rows; r++) this.erase(r, 0, this.cols); }
+        else if (m === 1) { this.erase(this.r, 0, this.c + 1); for (let r = 0; r < this.r; r++) this.erase(r, 0, this.cols); }
+        else for (let r = 0; r < this.rows; r++) this.erase(r, 0, this.cols);
+        break;
+      }
+      case "K": {
+        const m = p[0] || 0;
+        if (m === 0) this.erase(this.r, this.c, this.cols); else if (m === 1) this.erase(this.r, 0, this.c + 1); else this.erase(this.r, 0, this.cols);
+        break;
+      }
+      case "X": this.erase(this.r, this.c, Math.min(this.cols, this.c + n(0))); break;
+      case "P": { const row = this.grid[this.r]; row.splice(this.c, n(0)); while (row.length < this.cols) row.push({ ch: " ", a: {} }); break; }
+      case "@": { const row = this.grid[this.r]; for (let i = 0; i < n(0); i++) row.splice(this.c, 0, { ch: " ", a: {} }); row.length = this.cols; break; }
+      case "L": if (this.r >= this.top && this.r <= this.bottom) for (let i = 0; i < n(0); i++) { this.grid.splice(this.bottom, 1); this.grid.splice(this.r, 0, this.blank()); } break;
+      case "M": if (this.r >= this.top && this.r <= this.bottom) for (let i = 0; i < n(0); i++) { this.grid.splice(this.r, 1); this.grid.splice(this.bottom, 0, this.blank()); } break;
+      case "S": this.scroll(n(0)); break;
+      case "T": this.scroll(-n(0)); break;
+      case "r": this.top = clampR(n(0) - 1); this.bottom = clampR(n(1, this.rows) - 1); this.r = 0; this.c = 0; break;
+      case "s": this.saved = [this.r, this.c]; break;
+      case "u": [this.r, this.c] = this.saved; break;
+      case "m": this.sgr(p.map(x => Number.isNaN(x) ? 0 : x)); break;
+      case "n": if (p[0] === 6 && this.reply) this.reply(`\x1b[${this.r + 1};${this.c + 1}R`); break;
+      case "c": if (this.reply) this.reply("\x1b[?1;2c"); break;
+    }
+  }
+  sgr(p) {
+    const a = { ...this.attr };
+    if (!p.length) p = [0];
+    for (let i = 0; i < p.length; i++) {
+      const x = p[i];
+      if (x === 0) { for (const k in a) delete a[k]; }
+      else if (x === 1) a.b = true;
+      else if (x === 4) a.u = true;
+      else if (x === 7) a.rev = true;
+      else if (x === 22) delete a.b;
+      else if (x === 24) delete a.u;
+      else if (x === 27) delete a.rev;
+      else if (x >= 30 && x <= 37) a.fg = PALETTE[x - 30];
+      else if (x >= 90 && x <= 97) a.fg = PALETTE[x - 82];
+      else if (x >= 40 && x <= 47) a.bg = PALETTE[x - 40];
+      else if (x >= 100 && x <= 107) a.bg = PALETTE[x - 92];
+      else if (x === 39) delete a.fg;
+      else if (x === 49) delete a.bg;
+      else if (x === 38 || x === 48) {
+        const key = x === 38 ? "fg" : "bg";
+        if (p[i + 1] === 5) { a[key] = color256(p[i + 2] || 0); i += 2; }
+        else if (p[i + 1] === 2) { a[key] = `rgb(${p[i + 2] || 0},${p[i + 3] || 0},${p[i + 4] || 0})`; i += 4; }
+      }
+    }
+    this.attr = a;
+  }
+  render(target) {
+    const frag = document.createDocumentFragment();
+    for (let r = 0; r < this.rows; r++) {
+      let run = null, key = null;
+      for (let c = 0; c < this.cols; c++) {
+        const cell = this.grid[r][c], a = cell.a, cur = this.cursor && r === this.r && c === this.c;
+        const k = (a.fg || "") + "|" + (a.bg || "") + "|" + (a.b ? 1 : 0) + (a.u ? 1 : 0) + (a.rev ? 1 : 0) + (cur ? "c" : "");
+        if (k !== key) {
+          run = el("span"); key = k;
+          let fg = a.fg, bg = a.bg;
+          if (a.rev) [fg, bg] = [bg || "#000", fg || "#c7c7c7"];
+          if (fg) run.style.color = fg;
+          if (bg) run.style.background = bg;
+          run.className = [a.b && "b", a.u && "u", cur && "cur"].filter(Boolean).join(" ");
+          frag.append(run);
+        }
+        run.textContent += cell.ch;
+      }
+      frag.append("\n");
+    }
+    target.replaceChildren(frag);
+  }
+}
+
+// key -> bytes, as an xterm sends them (crossterm reads these)
+const FKEYS = { F1: "P", F2: "Q", F3: "R", F4: "S", F5: 15, F6: 17, F7: 18, F8: 19, F9: 20, F10: 21, F11: 23, F12: 24 };
+function keySeq(e) {
+  const k = e.key, mod = 1 + (e.shiftKey ? 1 : 0) + (e.altKey ? 2 : 0) + (e.ctrlKey ? 4 : 0);
+  if (k in FKEYS) {
+    const f = FKEYS[k];
+    if (typeof f === "string") return mod > 1 ? `\x1b[1;${mod}${f}` : `\x1bO${f}`;
+    return mod > 1 ? `\x1b[${f};${mod}~` : `\x1b[${f}~`;
+  }
+  const special = { Enter: "\r", Tab: e.shiftKey ? "\x1b[Z" : "\t", Backspace: "\x7f", Escape: "\x1b", Delete: "\x1b[3~", Insert: "\x1b[2~",
+    Home: "\x1b[H", End: "\x1b[F", PageUp: "\x1b[5~", PageDown: "\x1b[6~", ArrowUp: "\x1b[A", ArrowDown: "\x1b[B", ArrowRight: "\x1b[C", ArrowLeft: "\x1b[D" };
+  if (k in special) return special[k];
+  if (e.ctrlKey && !e.altKey && k.length === 1 && /[a-z@\[\]\\^_]/i.test(k)) return String.fromCharCode(k.toUpperCase().charCodeAt(0) & 31);
+  if (!e.ctrlKey && !e.metaKey && k.length === 1) return k;
+  return null;
+}
+
+const KEYPAD = [["Enter", "\r"], ["Tab", "\t"], ["⇧Tab", "\x1b[Z"], ["Clear", "\x1b"], ["F3", "\x1bOR"], ["F4", "\x1bOS"], ["F5", "\x1b[15~"],
+                ["F7", "\x1b[18~"], ["F8", "\x1b[19~"], ["Erase EOF", "\x05"]];
+class Term {
+  constructor(card) {
+    this.card = card; this.side = card.dataset.term;
+    this.view = $(".term", card); this.state = $(".state", card);
+    this.screen = new Screen(26, 80); this.queue = Promise.resolve(); this.live = false; this.gen = 0;
+    this.overlay("Press Start to run the " + (this.side === "cobol" ? "original COBOL programs" : "Rust translation") + ".");
+    $("[data-act=start]", card).onclick = () => this.start();
+    $("[data-act=stop]", card).onclick = () => post("/api/term/stop", { side: this.side }).catch(() => {});
+    this.view.addEventListener("keydown", e => {
+      if (!this.live) return;
+      const s = keySeq(e);
+      if (s === null) return;
+      e.preventDefault();
+      this.send(s);
+    });
+    this.view.addEventListener("paste", e => { if (this.live) { e.preventDefault(); this.send(e.clipboardData.getData("text").replace(/\r?\n/g, "\r")); } });
+    this.view.addEventListener("focus", () => this.draw());
+    this.view.addEventListener("blur", () => this.draw());
+    $(".keys", card).append(...KEYPAD.map(([label, seq]) => el("button", { textContent: label, disabled: true, onclick: () => { this.send(seq); this.view.focus(); } })));
+    this.listen();
+  }
+  overlay(text, button) {
+    this.screen.render(this.view);
+    const o = el("div", { className: "over" }, el("div", { textContent: text }));
+    if (button) o.append(el("button", { className: "btn small", textContent: button, onclick: () => this.start() }));
+    this.view.append(o);
+  }
+  setLive(on) {
+    this.live = on;
+    $("[data-act=start]", this.card).disabled = on || (this.side === "cobol" && status && !status.cobc) || (status && !status.pty);
+    $("[data-act=stop]", this.card).disabled = !on;
+    $$(".keys button", this.card).forEach(b => b.disabled = !on);
+    this.state.textContent = on ? "running" : (this.gen ? "ended" : "not started");
+    this.state.classList.toggle("live", on);
+  }
+  async start() {
+    try { await post("/api/term/start", { side: this.side }); this.view.focus(); } catch (err) { alert(err.message); }
+  }
+  send(s) { this.queue = this.queue.then(() => post("/api/term/input", { side: this.side, data: s }).catch(() => {})); }
+  draw() { if (!this.pending) { this.pending = true; requestAnimationFrame(() => { this.pending = false; if (this.gen) this.screen.render(this.view); }); } }
+  listen() {
+    const es = new EventSource("/api/term/events?side=" + this.side);
+    es.addEventListener("session", e => {
+      this.gen = JSON.parse(e.data).gen; this.screen = new Screen(26, 80); this.setLive(true); this.draw();
+    });
+    es.addEventListener("data", e => {
+      const bin = atob(JSON.parse(e.data)), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      this.screen.write(bytes, s => this.send(s));
+      this.draw();
+    });
+    es.addEventListener("exit", () => {
+      this.setLive(false);
+      requestAnimationFrame(() => requestAnimationFrame(() => this.overlay("The session has ended.", "Start again")));
+    });
+  }
+}
+const terms = Object.fromEntries($$("[data-term]").map(c => [c.dataset.term, new Term(c)]));
+
+// two 80-column screens side by side: the font size follows the window
+function fitTerms() {
+  const wrap = $(".term-wrap");
+  if (!wrap || !wrap.clientWidth) return;
+  const probe = el("span", { textContent: "0".repeat(80) });
+  probe.style.cssText = "font: 100px var(--mono); position: absolute; visibility: hidden; white-space: pre";
+  document.body.append(probe);
+  const per100 = probe.getBoundingClientRect().width; probe.remove();
+  const size = Math.max(9, Math.min(17, Math.floor((wrap.clientWidth - 24) / per100 * 100 * 10) / 10));
+  document.documentElement.style.setProperty("--tfs", size + "px");
+}
+addEventListener("resize", fitTerms);
+
+refresh().then(() => { setRunning(false); jobEvents(); fitTerms(); });
+</script>
+</body>
+</html>
