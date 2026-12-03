@@ -6,6 +6,7 @@ pub mod lookups;
 pub mod csutldtc;
 pub mod signon;
 pub mod transactions;
+pub mod trantypes;
 pub mod users;
 
 use cics::{MapCatalog, Program, Region};
@@ -31,6 +32,8 @@ pub fn programs() -> HashMap<&'static str, Program> {
     p.insert("COUSR01C", users::cousr01c);
     p.insert("COUSR02C", users::cousr02c);
     p.insert("COUSR03C", users::cousr03c);
+    // DB2 module (app-transaction-type-db2)
+    p.insert("COTRTUPC", trantypes::cotrtupc);
     p
 }
 
@@ -54,6 +57,8 @@ pub fn transactions() -> HashMap<&'static str, &'static str> {
         ("CU01", "COUSR01C"),
         ("CU02", "COUSR02C"),
         ("CU03", "COUSR03C"),
+        ("CTTU", "COTRTUPC"),
+        ("CTLI", "COTRTLIC"),
     ]
     .into_iter()
     .collect()

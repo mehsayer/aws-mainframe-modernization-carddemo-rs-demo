@@ -8,6 +8,7 @@ license.workspace = true
 [dependencies]
 cobol.workspace = true
 vsam.workspace = true
+db2.workspace = true
 cics.workspace = true
 rust_decimal.workspace = true
 chrono.workspace = true

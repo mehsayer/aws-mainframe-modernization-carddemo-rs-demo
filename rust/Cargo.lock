@@ -704,6 +704,7 @@ dependencies = [
  "cics",
  "cobol",
  "cobridge",
+ "db2",
  "rust_decimal",
  "vsam",
 ]

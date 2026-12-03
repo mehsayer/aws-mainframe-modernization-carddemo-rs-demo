@@ -276,6 +276,9 @@ const BUILTIN: &[&str] = &[
     include_str!("../../../../cobol/app/bms/COUSR01.bms"),
     include_str!("../../../../cobol/app/bms/COUSR02.bms"),
     include_str!("../../../../cobol/app/bms/COUSR03.bms"),
+    // DB2 module (app-transaction-type-db2)
+    include_str!("../../../../cobol/app/app-transaction-type-db2/bms/COTRTLI.bms"),
+    include_str!("../../../../cobol/app/app-transaction-type-db2/bms/COTRTUP.bms"),
 ];
 
 #[cfg(test)]
@@ -284,7 +287,7 @@ mod tests {
     #[test]
     fn signon_map() {
         let c = MapCatalog::builtin();
-        assert_eq!(c.maps.len(), 17);
+        assert_eq!(c.maps.len(), 19);
         let m = c.get("COSGN0A").unwrap();
         let (_, f) = m.field("USERID").unwrap();
         assert_eq!(f.len, 8);
