@@ -986,7 +986,7 @@ impl Li<'_> {
     fn enter_ctx(&self) -> bool {
         self.c.cdemo_pgm_context() == b"0"
     }
-    fn from_this(&self) -> bool {
+    fn came_from_this(&self) -> bool {
         self.c.cdemo_from_program() == LI_PGM.as_bytes()
     }
     fn msg_off(&self) -> bool {
@@ -1125,7 +1125,7 @@ fn li_0000_main(t: &mut Task, s: &mut Li) -> Cr {
         s.prog = p;
     }
     s.aid = store_pfkey(t.eibaid);
-    if (s.enter_ctx() && !s.from_this()) || (s.aid == Aid::Pf(3) && s.c.cdemo_from_tranid() == UPD_TRAN) {
+    if (s.enter_ctx() && !s.came_from_this()) || (s.aid == Aid::Pf(3) && s.c.cdemo_from_tranid() == UPD_TRAN) {
         s.prog = li_init_prog();
         s.c.set_cdemo_pgm_context(b"0");
         s.aid = Aid::Enter;
@@ -1133,7 +1133,7 @@ fn li_0000_main(t: &mut Task, s: &mut Li) -> Cr {
         s.prog[CA_SCREEN_NUM] = b'1';
         s.prog[CA_LAST_PAGE_DISPLAYED] = b'9';
     }
-    if t.eibcalen > 0 && s.from_this() {
+    if t.eibcalen > 0 && s.came_from_this() {
         li_1000_receive_map(t, s);
     }
     let a = s.aid;
@@ -1163,7 +1163,7 @@ fn li_0000_main(t: &mut Task, s: &mut Li) -> Cr {
         t.syncpoint();
         return Err(t.xctl(&text::s(s.c.cdemo_to_program()), Some(&s.c.buf)));
     }
-    if s.aid == Aid::Pf(2) && s.from_this() {
+    if s.aid == Aid::Pf(2) && s.came_from_this() {
         s.c.set_cdemo_from_tranid(LI_TRAN.as_bytes());
         s.c.set_cdemo_from_program(LI_PGM.as_bytes());
         s.c.set_cdemo_user_type(b"U");
@@ -1205,7 +1205,7 @@ fn li_0000_main(t: &mut Task, s: &mut Li) -> Cr {
         s.start_key = s.code_at(CA_FIRST_TR_CODE);
         li_8000_read_forward(s);
         li_2000_send_map(t, s);
-    } else if aid == Aid::Pf(3) || (s.reenter() && !s.from_this()) {
+    } else if aid == Aid::Pf(3) || (s.reenter() && !s.came_from_this()) {
         s.init_all();
         s.c.set_cdemo_from_tranid(LI_TRAN.as_bytes());
         s.c.set_cdemo_from_program(LI_PGM.as_bytes());
@@ -1231,13 +1231,13 @@ fn li_0000_main(t: &mut Task, s: &mut Li) -> Cr {
         li_8100_read_backwards(s);
         s.edit_select = [b' '; MAX_LINES];
         li_2000_send_map(t, s);
-    } else if aid == Aid::Enter && s.deletes_requested > 0 && s.from_this() {
+    } else if aid == Aid::Enter && s.deletes_requested > 0 && s.came_from_this() {
         s.start_key = s.code_at(CA_FIRST_TR_CODE);
         if s.type_flag != b'0' && s.desc_flag != b'0' {
             li_8000_read_forward(s);
         }
         li_2000_send_map(t, s);
-    } else if aid == Aid::Pf(10) && s.deletes_requested > 0 && s.from_this() {
+    } else if aid == Aid::Pf(10) && s.deletes_requested > 0 && s.came_from_this() {
         li_9300_delete_record(t, s);
         s.delete_status = if s.prog[CA_DELETE_FLAG] == LOW { b'Y' } else { LOW };
         li_2000_send_map(t, s);
@@ -1247,13 +1247,13 @@ fn li_0000_main(t: &mut Task, s: &mut Li) -> Cr {
             s.prog[CA_SCREEN_NUM] = b'1';
             s.prog[CA_LAST_PAGE_DISPLAYED] = b'9';
         }
-    } else if aid == Aid::Enter && s.updates_requested > 0 && s.from_this() {
+    } else if aid == Aid::Enter && s.updates_requested > 0 && s.came_from_this() {
         s.start_key = s.code_at(CA_FIRST_TR_CODE);
         if s.type_flag != b'0' && s.desc_flag != b'0' {
             li_8000_read_forward(s);
         }
         li_2000_send_map(t, s);
-    } else if aid == Aid::Pf(10) && s.updates_requested > 0 && s.from_this() {
+    } else if aid == Aid::Pf(10) && s.updates_requested > 0 && s.came_from_this() {
         li_9200_update_record(t, s);
         if s.prog[CA_UPDATE_FLAG] == LOW {
             s.update_status = b'Y';
@@ -1936,5 +1936,5 @@ fn li_9999_format_db2_message(s: &mut Li, action: &str, ca: &Sqlca) {
     let act = text::trim(&s.current_action).to_vec();
     let fmtd = s.dsntiac_fmtd.clone();
     text::string_into(&mut s.long_msg, &[&act, b" SQLCODE:", disp.as_bytes(), b" ", &fmtd]);
-    text::mv(&mut s.return_msg, &s.long_msg[..75].to_vec());
+    text::mv(&mut s.return_msg, &s.long_msg[..75]);
 }
