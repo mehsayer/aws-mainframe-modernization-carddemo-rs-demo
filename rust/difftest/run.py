@@ -7,9 +7,10 @@ on the same input snapshot, and its outputs are compared with the Rust outputs.
 
   python3 difftest/run.py            # build + run all, report in difftest/out/report.md
 
-Requires GnuCOBOL 3.x (cobc) with an indexed-file handler, and `cargo build --release`.
+Requires GnuCOBOL 3.x (cobc) with an indexed-file handler, and `cargo build --release`. The DB2 module's
+COBTUPDT runs through the bridge (`cobbatch`); its module is built by cobridge/cicsprep.py when missing.
 """
-import ast, difflib, os, re, shutil, subprocess, sys
+import ast, difflib, os, re, shutil, sqlite3, subprocess, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -17,6 +18,7 @@ RS = HERE.parent
 APP = RS.parent / "cobol" / "app"
 SEED = APP / "data" / "EBCDIC"
 BIN = RS / "target" / "release" / "carddemo"
+COBBATCH = RS / "target" / "release" / "cobbatch"
 OUT = HERE / "out"
 BUILD = HERE / "build"
 NOW_RUST = "2022-07-01T12:00:00"
@@ -264,7 +266,13 @@ def patch_export(name):
 
 
 def build():
-    sh(["cargo", "build", "--release", "-q", "-p", "carddemo"], cwd=RS)
+    sh(["cargo", "build", "--release", "-q", "-p", "carddemo", "-p", "cobridge"], cwd=RS)
+    sys.path.insert(0, str(RS / "cobridge"))
+    import cicsprep
+    if not (cicsprep.modules_dir() / "COBTUPDT.so").exists():
+        print("building the COBOL modules (cobridge/cicsprep.py) ...")
+        if not cicsprep.build():
+            raise SystemExit("cobridge/cicsprep.py failed")
     BUILD.mkdir(parents=True, exist_ok=True)
     (BUILD / "cpy").mkdir(exist_ok=True)
     for f in (APP / "cpy").iterdir():
@@ -349,6 +357,23 @@ def cob_run(work, prog, dds, args=()):
         rc = abend[-1].split()[-1]
         out = [l for l in out if not l.startswith("CEE3ABD ABEND U")]
     return rc, [ibm_display(l.rstrip()) for l in out], r.stderr.decode("latin-1")
+
+def cob_db2(work, prog, dds):
+    """A DB2 batch program (EXEC SQL through the bridge) on the store work/store.db, created with the CREADB21 rows."""
+    r = subprocess.run([str(COBBATCH), str(work / "store.db"), prog], env=cob_env(work, dds), capture_output=True, cwd=work)
+    out = norm_ts(r.stdout).replace(b"\x00", b" ").decode("latin-1").splitlines()
+    return r.returncode, [ibm_display(l.rstrip()) for l in out], r.stderr.decode("latin-1")
+
+def db2_types(store):
+    """CARDDEMO.TRANSACTION_TYPE as lines: type, description, its length (keys are stored in EBCDIC)."""
+    with sqlite3.connect(store) as c:
+        rows = c.execute("SELECT TR_TYPE, TR_DESCRIPTION FROM db2_TRANSACTION_TYPE ORDER BY TR_TYPE").fetchall()
+    return [f"{bytes(k).decode('cp037')}|{bytes(d).decode('latin-1')}|{len(d)}" for k, d in rows]
+
+# MNTTRDB2 input: every record type, each SQLCODE path, a blank record; the last record succeeds, so the
+# RETURN-CODE 4 of the earlier errors is reset by its SQL call (CALL 'DSNHLI')
+MNTTRDB2_INPUT = ["* MAINTENANCE RUN", "A08NEW TYPE EIGHT", "A01DUPLICATE KEY", "U02Payment (mixed case)",
+                  "U55NO SUCH TYPE", "D08", "D01", "D77", "X99BAD TYPE", "", "A09LAST ONE"]
 
 class Report:
     def __init__(self):
@@ -556,6 +581,18 @@ def main():
     for dd, (n, l) in outs.items():
         # ERR-TIMESTAMP = FUNCTION CURRENT-DATE: hundredths and UTC offset are host-dependent
         rep.cmp_records(t, dd, ds / f"{hlq}.{n}", w / n, l, mask=[(14, 21)] if dd == "ERROUT" else ())
+    rep.cmp_lines(t, "SYSOUT", rust_sysout(rs), out)
+
+    # ---------------- MNTTRDB2 / COBTUPDT (DB2 module): both start from the CREADB21 rows
+    w = OUT / "cob-mnttrdb2"; w.mkdir()
+    inp = w / "INPFILE.dat"
+    inp.write_bytes(b"".join(r.ljust(53).encode() for r in MNTTRDB2_INPUT))
+    shutil.copy(inp, ds / "INPFILE")
+    rs = rust(rh, "job", "MNTTRDB2")
+    rc, out, err = cob_db2(w, "COBTUPDT", {"INPFILE": inp})
+    t = "MNTTRDB2 / COBTUPDT (DB2)"
+    rep.cmp_value(t, "return code", rust_rc(rs), rc)
+    rep.cmp_lines(t, "TRANSACTION_TYPE table", db2_types(rh / "carddemo.db"), db2_types(w / "store.db"))
     rep.cmp_lines(t, "SYSOUT", rust_sysout(rs), out)
 
     ok = rep.write(OUT / "report.md")

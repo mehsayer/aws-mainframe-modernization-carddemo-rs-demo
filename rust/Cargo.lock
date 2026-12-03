@@ -103,6 +103,7 @@ version = "1.0.1"
 dependencies = [
  "anyhow",
  "cobol",
+ "db2",
  "rust_decimal",
  "vsam",
 ]

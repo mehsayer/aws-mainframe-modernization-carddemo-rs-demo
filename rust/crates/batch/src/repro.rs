@@ -75,6 +75,11 @@ pub fn reset(vsam: &Vsam, seed_dir: &Path) -> Result<Vec<(String, usize)>, Strin
             let n = repro_in(vsam, ds, &seed_dir.join(f), Format::Ebcdic)?;
             out.push((ds.to_string(), n));
         }
+        // the DB2 tables of the Transaction Type module, as the CREADB21 job loads them
+        let db = db2::Db2::new(vsam);
+        db.reload().map_err(|e| format!("DB2 tables: {e}"))?;
+        out.push(("TRANSACTION_TYPE (DB2)".to_string(), db.types(false).map_err(|e| e.to_string())?.len()));
+        out.push(("TRANSACTION_TYPE_CATEGORY (DB2)".to_string(), db.categories().map_err(|e| e.to_string())?.len()));
         Ok(())
     };
     if let Err(e) = load(&mut out) {

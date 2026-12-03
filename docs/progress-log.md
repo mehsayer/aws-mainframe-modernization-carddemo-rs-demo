@@ -343,3 +343,17 @@ Finding (candidate KD): CSDB2RWY passes DSNTIAC's record length as a halfword (`
 IBM documents a fullword. DSNTIAC then reads X'0048' and the first two bytes of WS-DSNTIAC-ERROR ('DS'), a length out of
 the range 72-240, so it returns 8 and COTRTLIC's DB2 error messages end in `DSNTIAC CD08` instead of the explanation.
 The crate reads a fullword, as documented. `rust/tools/db2-check.sh` (D3.1) is ready; it needs Podman, not installed yet.
+
+### 2026-12-03: DB2 module, phases 2 and 3 (bridge, batch)
+Phase 2: `rust/cobridge/cicsprep.py` translates EXEC SQL as the DB2 precompiler does (INCLUDE members copied in and
+translated, DECLARE TABLE/CURSOR without code, each statement a `CALL 'CDSQL'` with its host variables and the SQLCA;
+unknown statements stop the build). `cdsql.c` and `dsntiac.c` pass the calls to `cobridge::sql`, which runs them on the
+`db2` crate; `cobbatch` runs a COBOL batch program on a data store. All 24 modules build; run.py and online.py unchanged
+(all outputs identical, 399 of 399 screens).
+Phase 3: Rust `COBTUPDT` (job MNTTRDB2), `TRANEXTR` (backups, DSNTIAUL unloads into TRANTYPE.PS/TRANCATG.PS, which the
+TRANTYPE and TRANCATG jobs now load once they exist), `CREADB21`; the data reset reloads the DB2 tables. run.py compares
+MNTTRDB2 with the original COBTUPDT: return code, SYSOUT and the table afterwards, all identical.
+Kept from the original (candidate KDs): WS-RETURN-MSG is never cleared, so a shorter message shows the end of the
+previous one; 9999-ABEND only sets RETURN-CODE 4 and processing continues, and the next SQL call (CALL 'DSNHLI') sets
+it back to 0. Not reproducible: if INPFILE cannot be opened the original loops for ever (READ on an unopened file
+never reaches AT END); the Rust step ends with U0999. A missing INPFILE data set is an allocation error (step not run).
