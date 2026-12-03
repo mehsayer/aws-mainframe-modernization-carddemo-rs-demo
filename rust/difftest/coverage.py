@@ -24,14 +24,16 @@ TRACES = OUT / "traces"
 # program -> (source, include directories): the batch programs as run.py compiles them, the online programs
 # as cicsprep translates them (same paragraphs as the originals: only EXEC CICS blocks are replaced)
 BATCH = ["CBACT01C", "CBACT02C", "CBACT03C", "CBACT04C", "CBCUS01C", "CBTRN01C", "CBTRN02C", "CBTRN03C",
-         "CBSTM03A", "CBSTM03B", "CBEXPORT", "CBIMPORT"]
+         "CBSTM03A", "CBSTM03B", "CBEXPORT", "CBIMPORT", "COBTUPDT"]
 ONLINE = ["COSGN00C", "COMEN01C", "COADM01C", "COACTVWC", "COACTUPC", "COCRDLIC", "COCRDSLC", "COCRDUPC",
           "COTRN00C", "COTRN01C", "COTRN02C", "CORPT00C", "COBIL00C", "COUSR00C", "COUSR01C", "COUSR02C",
-          "COUSR03C", "CSUTLDTC"]
+          "COUSR03C", "CSUTLDTC", "COTRTLIC", "COTRTUPC"]
+# the DB2 module's programs, as cicsprep translates them (EXEC SQL, and EXEC CICS for the online ones)
+DB2 = {"COBTUPDT", "COTRTLIC", "COTRTUPC"}
 
 
 def source(prog):
-    if prog in ONLINE and prog != "CSUTLDTC":
+    if (prog in ONLINE and prog != "CSUTLDTC") or prog in DB2:
         return RS / "cobridge" / "build" / "src" / f"{prog}.cbl", [RS / "cobridge" / "build" / "cpy"]
     src = next(p for p in (APP / "cbl").iterdir() if p.stem.upper() == prog)
     return src, [HERE / "build" / "cpy", RS / "cobridge" / "build" / "cpy"]
@@ -54,6 +56,11 @@ EXPLAINED_IN = {
     ("COACTUPC", "1230-EDIT-ALPHANUM-REQD"): "never performed (dead code of the original)",
     ("COACTUPC", "1240-EDIT-ALPHANUM-OPT"): "never performed (dead code of the original)",
     ("COCRDSLC", "9150-GETCARD-BYACCT"): "never performed (dead code of the original)",
+    ("COADM01C", "PGMIDERR-ERR-PARA"): "only when an option's program is not installed (KD-14); since the DB2 "
+                                       "module all six admin options have their programs",
+    ("COTRTLIC", "SEND-PLAIN-TEXT"): "never performed",
+    ("COTRTLIC", "SEND-LONG-TEXT"): "only when the priming query (SELECT 1 FROM SYSIBM.SYSDUMMY1) fails: the data store "
+                                    "cannot be read",
 }
 
 

@@ -268,8 +268,11 @@ def patch_export(name):
 def build():
     sh(["cargo", "build", "--release", "-q", "-p", "carddemo", "-p", "cobridge"], cwd=RS)
     sys.path.insert(0, str(RS / "cobridge"))
+    if COVERAGE:
+        # COBTUPDT with GnuCOBOL's paragraph trace, in the coverage directory (as online.py --coverage does)
+        os.environ.update(CARDDEMO_COBOL_MODULES=str(COVERAGE / "modules"), CICSPREP_TRACE="1")
     import cicsprep
-    if not (cicsprep.modules_dir() / "COBTUPDT.so").exists():
+    if COVERAGE or not (cicsprep.modules_dir() / "COBTUPDT.so").exists():
         print("building the COBOL modules (cobridge/cicsprep.py) ...")
         if not cicsprep.build():
             raise SystemExit("cobridge/cicsprep.py failed")
@@ -360,7 +363,11 @@ def cob_run(work, prog, dds, args=()):
 
 def cob_db2(work, prog, dds):
     """A DB2 batch program (EXEC SQL through the bridge) on the store work/store.db, created with the CREADB21 rows."""
-    r = subprocess.run([str(COBBATCH), str(work / "store.db"), prog], env=cob_env(work, dds), capture_output=True, cwd=work)
+    env = cob_env(work, dds)
+    if COVERAGE:
+        RUNS[0] += 1
+        env.update(COB_SET_TRACE="Y", COB_TRACE_FILE=str(COVERAGE / f"batch-{RUNS[0]:02d}-{prog}.trace"))
+    r = subprocess.run([str(COBBATCH), str(work / "store.db"), prog], env=env, capture_output=True, cwd=work)
     out = norm_ts(r.stdout).replace(b"\x00", b" ").decode("latin-1").splitlines()
     return r.returncode, [ibm_display(l.rstrip()) for l in out], r.stderr.decode("latin-1")
 

@@ -369,5 +369,6 @@ manual suite 48 of 49 passed plus TC-DIF-01 "Pass (step 2)". Clippy clean (also 
 Phase 5: requirements 1.3 (chapter "DB2 Module", FR-TT-DATA/TTU/TTL/TTB, 21 requirements; KD-17..24; KD-14 rewritten;
 totals 188 FR, 23 KD), architecture documents (COBOL: chapter "The DB2 module"; Rust: `db2` crate, EXEC SQL in the
 bridge), test suite, README, DEMO.md, CLAUDE.md, both decks ("the DB2 module, added later; its rows come from its own
-SQL scripts"), all PDFs rebuilt. Not done yet: paragraph coverage of the three DB2 programs (coverage.py) and the
+SQL scripts"), all PDFs rebuilt. Paragraph coverage now includes the three DB2 programs: 679 of 735 (92%), COBTUPDT 9/9, COTRTLIC 57/62,
+COTRTUPC 63/65, every other paragraph with a reason (COADM01C PGMIDERR-ERR-PARA is no longer reachable). Not done yet: the
 one-time check on Db2 Community Edition (needs a rootful container: `ENGINE="sudo podman" sh rust/tools/db2-check.sh`).
