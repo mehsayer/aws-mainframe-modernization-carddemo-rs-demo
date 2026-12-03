@@ -10,6 +10,9 @@
 //! The store is the task's (online, inside the CICS bridge) or the one given to [`run_batch`]. Cursors live until
 //! the end of the program, a SYNCPOINT (Db2 closes cursors without WITH HOLD at a commit) or CLOSE.
 
+// Without libcob (Windows) nothing calls the entry points, which are only reached through CDSQL.so / DSNTIAC.so.
+#![cfg_attr(not(unix), allow(dead_code))]
+
 use crate::{cob, guarded, param_bytes, CTX};
 use db2::{Db2, Sqlca, TypeCursor, TypeCursorKind, TypeFilter};
 use std::cell::{Cell, RefCell};

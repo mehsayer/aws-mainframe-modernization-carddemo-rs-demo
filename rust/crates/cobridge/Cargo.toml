@@ -13,6 +13,9 @@ db2.workspace = true
 cics.workspace = true
 online.workspace = true
 chrono.workspace = true
+
+# dlopen of libcob and the C streams: the COBOL programs run on Linux only
+[target.'cfg(unix)'.dependencies]
 libc.workspace = true
 
 [dev-dependencies]

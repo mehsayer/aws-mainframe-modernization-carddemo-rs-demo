@@ -15,8 +15,10 @@ anyhow.workspace = true
 clap.workspace = true
 ratatui.workspace = true
 crossterm.workspace = true
-libc.workspace = true
 # `carddemo online --cobol`: the original COBOL programs on the CICS bridge. libcob is loaded at run
 # time, so building needs no GnuCOBOL; only `--cobol` does.
 cobridge = { path = "../cobridge" }
 
+# signals, sigaltstack, atexit and the C file descriptors of the terminal UI (all cfg(unix))
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
