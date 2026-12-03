@@ -327,3 +327,8 @@ pseudo-terminals of 80 x 26 (demo.py online-cobol / online), drawn by a small te
 no internet; and online-compare. Requests must come from this machine (Host check) and from the page (X-Demo header on
 every POST). Checked in headless Chromium: all five outputs identical, a planted difference shown, sign-on, card list,
 F8 and bill payment on both sides with the same transaction number. Guide: docs/DEMO.md, "In the browser".
+
+### 2026-12-03: checks on real Windows and PowerPoint
+The user ran the demo on real Windows (until now only Wine had been used): it works. The management deck (kept outside the
+repository) opens correctly in real PowerPoint, including the chart and the embedded font. Plan for the optional DB2 module
+(Transaction Type maintenance, Admin menu options 5 and 6): `docs/db2-plan.md`, waiting for approval.

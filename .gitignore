@@ -7,3 +7,7 @@ batch-app/markers/*
 .DS_Store
 **/.DS_Store
 __pycache__/
+
+# Local material, not part of the project
+gl_press_kit/
+gl_deck/
