@@ -11,3 +11,6 @@ __pycache__/
 # Local material, not part of the project
 gl_press_kit/
 gl_deck/
+
+# Local material, not part of the project
+hd_deck/
