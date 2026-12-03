@@ -134,3 +134,121 @@ fn enter_after_a_refused_delete_abends() {
     println!("{}", t.dump());
     assert!(t.s.screen.text.as_deref().unwrap_or("").contains("abend 9999"));
 }
+
+/// Types 08..12 without categories, so the list has two pages and rows that can be deleted.
+fn more_types(r: &cics::Region) {
+    let db = db2::Db2::new(&r.vsam);
+    for (k, d) in [("08", "CHARGEBACK"), ("09", "FEE"), ("10", "CASH BACK"), ("11", "PAYMENT REVERSAL"), ("12", "WRITE OFF")] {
+        let mut v = d.as_bytes().to_vec();
+        v.resize(50, b' ');
+        assert_eq!(db.insert_type(k.as_bytes(), &v).sqlcode, 0);
+    }
+}
+
+#[test]
+fn list_and_page_transaction_types() {
+    let r = region();
+    more_types(&r);
+    let mut t = admin(&r);
+    t.typ("OPTION", "5").enter();
+    assert_eq!(t.map(), "CTRTLIA");
+    println!("{}", t.dump());
+    assert_eq!(t.field("TRTTYP1"), "01");
+    t.key(Aid::Pf(7));
+    println!("{}", t.dump());
+    t.key(Aid::Pf(8));
+    println!("{}", t.dump());
+    assert_eq!(t.field("TRTTYP1"), "08");
+    t.key(Aid::Pf(8));
+    println!("{}", t.dump());
+    t.key(Aid::Pf(8));
+    println!("{}", t.dump());
+    t.key(Aid::Pf(7));
+    println!("{}", t.dump());
+    assert_eq!(t.field("TRTTYP1"), "01");
+    // a key that is not valid here acts as Enter
+    t.key(Aid::Pf(5));
+    println!("{}", t.dump());
+    t.key(Aid::Pf(3));
+    assert_eq!(t.map(), "COADM1A");
+}
+
+#[test]
+fn filter_transaction_types() {
+    let r = region();
+    more_types(&r);
+    let mut t = admin(&r);
+    t.typ("OPTION", "5").enter();
+    t.typ("TRTYPE", "03").enter();
+    println!("{}", t.dump());
+    t.typ("TRTYPE", "1").enter();
+    println!("{}", t.dump());
+    t.typ("TRTYPE", "99").enter();
+    println!("{}", t.dump());
+    t.typ("TRTYPE", "").typ("TRDESC", "PAY").enter();
+    println!("{}", t.dump());
+    t.typ("TRDESC", "pay").enter();
+    println!("{}", t.dump());
+    t.typ("TRDESC", "R%").enter();
+    println!("{}", t.dump());
+    t.typ("TRDESC", "").enter();
+    println!("{}", t.dump());
+}
+
+#[test]
+fn select_rows_in_the_list() {
+    let r = region();
+    more_types(&r);
+    let mut t = admin(&r);
+    t.typ("OPTION", "5").enter();
+    // an invalid action code, then two actions
+    t.typ("TRTSEL2", "X").enter();
+    println!("{}", t.dump());
+    t.typ("TRTSEL2", "U").typ("TRTSEL3", "D").enter();
+    println!("{}", t.dump());
+    t.typ("TRTSEL3", "").enter();
+    println!("{}", t.dump());
+    // update row 2 in place: F10 saves
+    t.typ("TRTYPD2", "PAYMENT RECEIVED").enter();
+    println!("{}", t.dump());
+    t.key(Aid::Pf(10));
+    println!("{}", t.dump());
+    t.enter();
+    println!("{}", t.dump());
+    // delete a type with categories: refused (-532), the message ends with DSNTIAC's return code
+    t.typ("TRTSEL7", "D").enter();
+    println!("{}", t.dump());
+    t.key(Aid::Pf(10));
+    println!("{}", t.dump());
+    // on page 2, delete one without categories
+    t.typ("TRTSEL7", "").enter();
+    t.key(Aid::Pf(8));
+    t.typ("TRTSEL2", "D").enter();
+    println!("{}", t.dump());
+    t.key(Aid::Pf(10));
+    println!("{}", t.dump());
+    t.enter();
+    println!("{}", t.dump());
+    // an emptied description
+    t.typ("TRTSEL1", "U").enter();
+    t.typ("TRTYPD1", "").enter();
+    println!("{}", t.dump());
+    t.typ("TRTYPD1", "BAD-CHAR").enter();
+    println!("{}", t.dump());
+}
+
+#[test]
+fn list_to_maintenance_and_back() {
+    let r = region();
+    let mut t = admin(&r);
+    t.typ("OPTION", "5").enter();
+    t.key(Aid::Pf(2));
+    println!("{}", t.dump());
+    assert_eq!(t.map(), "CTRTUPA");
+    t.typ("TRTYPCD", "3").enter();
+    println!("{}", t.dump());
+    t.key(Aid::Pf(3));
+    println!("{}", t.dump());
+    t.key(Aid::Pf(3));
+    println!("{}", t.dump());
+}

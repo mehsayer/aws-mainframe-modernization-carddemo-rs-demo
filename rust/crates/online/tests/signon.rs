@@ -39,6 +39,11 @@ fn admin_menu() {
     let r = region();
     let mut t = Term::signon(&r, "ADMIN001", "PASSWORD");
     assert_eq!(t.map(), "COADM1A");
+    // options 5 and 6: the DB2 module's programs
     t.typ("OPTION", "5").enter();
-    assert_eq!(t.msg(), "This option is not installed ...");
+    assert_eq!(t.map(), "CTRTLIA");
+    t.key(Aid::Pf(3));
+    assert_eq!(t.map(), "COADM1A");
+    t.typ("OPTION", "6").enter();
+    assert_eq!(t.map(), "CTRTUPA");
 }

@@ -164,15 +164,18 @@ fn tc_adm_01() {
     let d = t.dump();
     assert!(d.contains("1. User List (Security)") && d.contains("4. User Delete (Security)") && d.contains("(Db2)"), "step 1\n{d}");
     t.typ("OPTION", "5").enter();
-    assert_eq!(t.msg(), "This option is not installed ...", "step 2");
-    assert_eq!(color(&t, "ERRMSG"), Color::Green, "step 2: green");
-    // KD-14: the commarea came back with CDEMO-PGM-CONTEXT = 0, so this Enter only redraws the menu
-    t.typ("OPTION", "7").enter();
-    assert_eq!((t.msg().as_str(), t.field("OPTION").as_str()), ("", ""), "step 3: input ignored once (KD-14)");
-    t.typ("OPTION", "7").enter();
-    assert_eq!(t.msg(), "Please enter a valid option number...", "step 4");
+    assert_eq!((t.map(), t.field("TRTTYP1").as_str(), t.field("TRTTYP7").as_str()), ("CTRTLIA", "01", "07"), "step 2");
     t.key(Aid::Pf(3));
-    assert_eq!(t.map(), "COSGN0A", "step 5");
+    assert_eq!(t.map(), "COADM1A", "step 3");
+    t.typ("OPTION", "6").enter();
+    assert_eq!(t.map(), "CTRTUPA", "step 4");
+    assert!(t.dump().contains("Enter transaction type to be maintained"), "step 4");
+    t.key(Aid::Pf(3));
+    assert_eq!(t.map(), "COADM1A", "step 5");
+    t.typ("OPTION", "7").enter();
+    assert_eq!(t.msg(), "Please enter a valid option number...", "step 6");
+    t.key(Aid::Pf(3));
+    assert_eq!(t.map(), "COSGN0A", "step 7");
 }
 
 // ------------------------------------------------------------------ users

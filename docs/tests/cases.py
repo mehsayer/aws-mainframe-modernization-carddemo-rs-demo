@@ -50,11 +50,13 @@ CASES = [
   ("Press F3.", "Main menu."),
   ("Press F3.", "Sign-on screen."),
 ]),
-("TC-ADM-01", "Admin menu", "FR-ADM-01..04, KD-14", A, [
+("TC-ADM-01", "Admin menu", "FR-ADM-01..04", A, [
   ("Inspect the menu.", "Options 1-6 (User List/Add/Update/Delete (Security), Transaction Type ... (Db2))."),
-  ("Type `5`, Enter.", "Green message `This option is not installed ...` (Db2 module out of scope)."),
-  ("Type `7`, Enter.", "The menu is redrawn without a message: the input is ignored once after a not-installed option (KD-14)."),
-  ("Type `7`, Enter again.", "`Please enter a valid option number...`"),
+  ("Type `5`, Enter.", "Transaction type list (`CTLI`): types `01` to `07` on page 1."),
+  ("Press F3.", "Admin menu."),
+  ("Type `6`, Enter.", "Transaction type maintenance (`CTTU`): `Enter transaction type to be maintained`."),
+  ("Press F3.", "Admin menu."),
+  ("Type `7`, Enter.", "`Please enter a valid option number...`"),
   ("Press F3.", "Sign-on screen."),
 ]),
 # ---------------------------------------------------------------- users

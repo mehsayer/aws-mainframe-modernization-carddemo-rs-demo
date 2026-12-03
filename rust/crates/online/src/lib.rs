@@ -33,6 +33,7 @@ pub fn programs() -> HashMap<&'static str, Program> {
     p.insert("COUSR02C", users::cousr02c);
     p.insert("COUSR03C", users::cousr03c);
     // DB2 module (app-transaction-type-db2)
+    p.insert("COTRTLIC", trantypes::cotrtlic);
     p.insert("COTRTUPC", trantypes::cotrtupc);
     p
 }
