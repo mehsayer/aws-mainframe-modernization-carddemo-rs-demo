@@ -23,7 +23,9 @@ use vsam::{Browse, Resp};
 #[cfg(unix)]
 use libc::{dlerror, dlopen, dlsym, RTLD_GLOBAL, RTLD_NOW};
 
+mod sql;
 mod sysout;
+pub use sql::run_batch;
 pub use sysout::{send_to_sysout, set_sysout, sysout_path, write_sysout};
 
 /// The GnuCOBOL runtime functions the bridge uses. libcob is loaded at run time (dlopen), so nothing in
@@ -193,6 +195,7 @@ pub fn start() -> Result<(), String> {
         #[cfg(debug_assertions)]
         test_seam::from_env();
         in_cobol_call(|| unsafe { (cob().init)(0, std::ptr::null_mut()) });
+        sql::install();
         Ok(())
     })
     .clone()
@@ -281,11 +284,13 @@ pub fn run(t: &mut Task) -> Cr {
         abend_label: None,
     };
     let prev = CTX.with(|c| c.replace(&mut ctx));
+    sql::close_cursors();
     let mut args = [eib.as_mut_ptr() as *mut c_void, ca.as_mut_ptr() as *mut c_void];
     in_cobol_call(|| unsafe { (cob().call)(name.as_ptr(), 2, args.as_mut_ptr()) });
     // CICS gives every task a fresh copy of WORKING-STORAGE; a CALLed GnuCOBOL program keeps its state
     // (and any PERFORM return addresses left by a HANDLE CONDITION GO TO) until it is cancelled
     in_cobol_call(|| unsafe { (cob().cancel)(name.as_ptr()) });
+    sql::close_cursors();
     sysout::flush();
     CTX.with(|c| c.set(prev));
     match ctx.transfer.take() {
@@ -686,6 +691,8 @@ fn execute(ctx: &mut Ctx, t: &mut Task, c: &Cmd) -> Out {
             None => Out::Cond(INVREQ, 35),
         },
         "SYNCPOINT" => {
+            // a commit closes the Db2 cursors (none is declared WITH HOLD)
+            sql::close_cursors();
             if c.has("ROLLBACK") {
                 t.syncpoint_rollback();
             } else {

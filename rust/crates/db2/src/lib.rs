@@ -454,6 +454,17 @@ pub struct TypeCursor {
     rows: Option<VecDeque<TypeRow>>,
 }
 
+impl TypeCursorKind {
+    /// The cursor of that name in COTRTLIC.
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "C-TR-TYPE-FORWARD" => Some(Self::Forward),
+            "C-TR-TYPE-BACKWARD" => Some(Self::Backward),
+            _ => None,
+        }
+    }
+}
+
 impl TypeCursor {
     pub fn new(kind: TypeCursorKind) -> Self {
         TypeCursor { kind, rows: None }

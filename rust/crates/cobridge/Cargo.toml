@@ -9,6 +9,7 @@ description = "Runs the original CardDemo COBOL online programs (GnuCOBOL) on th
 [dependencies]
 cobol.workspace = true
 vsam.workspace = true
+db2.workspace = true
 cics.workspace = true
 online.workspace = true
 chrono.workspace = true

@@ -280,6 +280,7 @@ dependencies = [
  "chrono",
  "cics",
  "cobol",
+ "db2",
  "libc",
  "online",
  "vsam",
