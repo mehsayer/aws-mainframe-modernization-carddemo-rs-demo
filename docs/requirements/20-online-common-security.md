@@ -43,7 +43,7 @@
 |-----|------------------------------|
 | FR-ADM-01 | Show options 1–6 from COADM02Y: 1 User List (Security), 2 User Add (Security), 3 User Update (Security), 4 User Delete (Security), 5 Transaction Type List/Update (Db2), 6 Transaction Type Maintenance (Db2). |
 | FR-ADM-02 | Option validation is the same as FR-MEN-02, with a maximum of 6. |
-| FR-ADM-03 | A valid option XCTLs to its program (from-tran `CA00`, from-program `COADM01C`). If the program does not exist (PGMIDERR, *which is the case for options 5–6 in the base scope*), show `This option is not installed ...` in green. |
+| FR-ADM-03 | A valid option XCTLs to its program (from-tran `CA00`, from-program `COADM01C`). If the program does not exist (PGMIDERR), show `This option is not installed ...` in green. Options 5–6 (the DB2 module) are installed. |
 | FR-ADM-04 | PF3 → sign-on. |
 
 ## FR-USR — User administration (security file USRSEC, record CSUSR01Y: id 8, first name 20, last name 20, password 8, type 1, filler 23)
@@ -60,7 +60,7 @@
 | FR-USR-LST-06 | Hitting the end of the file while filling a page → `You have reached the bottom of the page...` (or `...top of the page...` going backward). The next-page flag is computed by reading one record ahead. |
 | KD-10 | ENDBR is issued without RESP. If STARTBR found nothing (search key beyond the last user), CICS raises INVREQ and the task **abends AEIP**. The same applies to the transaction list (COTRN00C). |
 | KD-11 | PF7 on page 1 sets NEXT-PAGE-YES. A following PF8 therefore blanks the rows before reaching end of file and shows `You have reached the bottom of the page...` with an empty list. ENTER re-lists. |
-| KD-14 | Admin menu (COADM01C): before the XCTL for an option it sets CDEMO-PGM-CONTEXT to 0. For options 5 and 6 (Db2 programs, not installed) the XCTL fails, HANDLE CONDITION PGMIDERR sends `This option is not installed ...` and returns that commarea, so the next Enter is treated as a first entry: the menu is redrawn and the input is ignored once. |
+| KD-14 | Admin menu (COADM01C): before the XCTL for an option it sets CDEMO-PGM-CONTEXT to 0. If the program is not installed, the XCTL fails, HANDLE CONDITION PGMIDERR sends `This option is not installed ...` and returns that commarea, so the next Enter is treated as a first entry: the menu is redrawn and the input is ignored once. Since the DB2 module is installed (version 1.3) every admin option has its program, so this no longer happens in CardDemo as shipped; it still happens if the DB2 programs are missing. |
 | FR-USR-LST-07 | PF3 → admin menu (COADM01C). File errors → `Unable to lookup User...`. |
 
 ### FR-USR-ADD — Add user (CU01, COUSR01C, map COUSR01/COUSR1A)

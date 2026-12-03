@@ -226,9 +226,54 @@ CASES = [
   ("In `rust/`: `python3 difftest/run.py`.", "Builds the original batch programs with GnuCOBOL, runs them and the Rust port on the same data, and prints the report (also in `difftest/out/report.md`)."),
   ("Read the result table.", "Every row is `identical` (one row marked with an accepted GnuCOBOL difference, explained under the table); `Overall: all outputs identical`; exit code 0."),
 ]),
+# ---------------------------------------------------------------- DB2 module (transaction types)
+("TC-DB2-01", "Transaction type maintenance: find and change", "FR-TTU-01..05, FR-TTU-08", A, [
+  ("Type `6`, Enter.", "Transaction type maintenance (`CTTU`, `COTRTUPC`): `Enter transaction type to be maintained`."),
+  ("Press Enter.", "`Tran Type code must be supplied.`"),
+  ("Type `A1`, Enter; then `00`, Enter.", "`Tran Type code must be numeric.`, then `Tran Type code must not be zero.`"),
+  ("Type `2`, Enter.", "Type `02` with description `PAYMENT`; F4=Delete and F12=Cancel shown."),
+  ("Change the description to `Payment received`, Enter.", "`Changes validated.Press F5 to save`."),
+  ("Press F5.", "`Changes committed to database`."),
+  ("Press F3.", "Admin menu."),
+]),
+("TC-DB2-02", "Add and delete a transaction type", "FR-TTU-06, FR-TTU-07", A, [
+  ("Type `6`, Enter; type `09`, Enter.", "`No record found for this key in database`; `Press F05 to add. F12 to cancel`."),
+  ("Press F5; type the description `Chargeback`, Enter; press F5.", "`Enter new transaction type details.`, then `Changes validated.Press F5 to save`, then `Changes committed to database`."),
+  ("Press Enter; type `9`, Enter.", "Type `09`, description `Chargeback`."),
+  ("Press F4, then F4 again.", "`Delete this record ? Press F4 to confirm`, then `Delete successful.`"),
+]),
+("TC-DB2-03", "Refused delete and the abend that follows (original defect)", "FR-TTU-07, KD-20", A, [
+  ("Type `6`, Enter; type `1`, Enter; press F4 twice.", "`Please delete associated child records first:SQLCODE : -532:` followed by the SQLCA's message tokens: type 01 has categories."),
+  ("Press Enter.", "The task ends with abend 9999 (state 8 is not handled: `UNEXPECTED DATA SCENARIO`)."),
+]),
+("TC-DB2-04", "Transaction type list and paging", "FR-TTL-01, FR-TTL-02, FR-TTL-06", A + "; types `08` to `12` added (TC-DB2-07 step 1 or option 6)", [
+  ("Type `5`, Enter.", "Transaction type list (`CTLI`, `COTRTLIC`): types `01` to `07`, page 1."),
+  ("Press F7.", "`No previous pages to display`."),
+  ("Press F8.", "Page 2: types `08` to `12` and `No more pages for these search conditions`."),
+  ("Press F7, then F3.", "Page 1 again, then the admin menu."),
+]),
+("TC-DB2-05", "List filters", "FR-TTL-03", A + "; transaction type list shown", [
+  ("Type filter `03`, Enter.", "One row: `03 CREDIT`."),
+  ("Type filter `1`, Enter.", "`TYPE CODE FILTER,IF SUPPLIED MUST BE A 2 DIGIT NUMBER`, filter in red."),
+  ("Type filter `99`, Enter.", "`No Records found for these filter conditions`."),
+  ("Clear the type filter; description filter `PAY`, Enter.", "Only types whose description contains `PAY` (`02 PAYMENT`)."),
+  ("Description filter `pay`, Enter.", "`No Records found for these filter conditions`: the comparison is case-sensitive."),
+]),
+("TC-DB2-06", "Update and delete in the list", "FR-TTL-04, FR-TTL-05, KD-17", A + "; transaction type list shown", [
+  ("Type `X` in the selection field of row 2, Enter.", "`Action code selected is invalid`."),
+  ("Type `U` on row 2 and `D` on row 3, Enter.", "`Please select only 1 action`."),
+  ("Clear row 3, Enter; change row 2's description to `PAYMENT RECEIVED`, Enter; press F10.", "`Update HIGHLIGHTED row. Press F10 to save`, then `HIGHLIGHTED row was updated`."),
+  ("Press Enter; type `D` on row 7, Enter; press F10.", "`Delete HIGHLIGHTED row ? Press F10 to confirm`, then `Please delete associated child records first: SQLCODE: -532 DSNTIAC CD08` (KD-17)."),
+]),
+("TC-DB2-07", "Batch maintenance, extract and reload", "FR-TTB-01..03, FR-TT-DATA-04, KD-18, KD-23", R, [
+  ("Write `datasets/INPFILE` with 53-byte records `A08CHARGEBACK`, `A09FEE`, `A10CASH BACK`, `A11PAYMENT REVERSAL`, `A12WRITE OFF`, `A01DUPLICATE`, `D07`; `carddemo job MNTTRDB2`.", "`RECORD INSERTED SUCCESSFULLY` five times; `Error accessing: TRANSACTION_TYPE table. SQLCODE: -803` and `... SQLCODE: -532`; the step ends with RC 4."),
+  ("`carddemo job TRANEXTR`.", "`TRANTYPE.PS`: 12 records of 60 bytes (type, description in capitals as stored, `00000000`); `TRANCATG.PS`: 18 records; the previous files backed up to new generations."),
+  ("`carddemo job TRANTYPE`.", "The VSAM file TRANTYPE is loaded from the extract: 12 records."),
+  ("`carddemo job CREADB21`.", "The tables are back to the 7 shipped types and 18 categories."),
+]),
 # ---------------------------------------------------------------- comparison with the original
-("TC-DIF-01", "Online screens: original COBOL vs Rust", "NFR-01, NFR-15, KD-14..16", "GnuCOBOL 3.x installed; `cargo build --release`", [
+("TC-DIF-01", "Online screens: original COBOL vs Rust", "NFR-01, NFR-15, KD-15, KD-16", "GnuCOBOL 3.x installed; `cargo build --release`", [
   ("`python3 demo/demo.py online-cobol` in one window and `python3 demo/demo.py online` in another; sign on as USER0001 and go through account view, card list and bill payment in both.", "Both show the same screens, messages and results; the header shows the same program names."),
-  ("`python3 demo/demo.py online-compare`.", "Every test passes on both; `Screens compared: 399; identical: 399` with two accepted compiler differences; `Overall: all screens identical, all tests pass on both`."),
+  ("`python3 demo/demo.py online-compare`.", "Every test passes on both; `Screens compared: 564; identical: 564` with two accepted compiler differences; `Overall: all screens identical, all tests pass on both`."),
 ]),
 ]

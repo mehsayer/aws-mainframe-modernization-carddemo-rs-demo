@@ -7,8 +7,8 @@ Same screens, messages, record bytes and reports as the original, including its 
 
 | Path | Contents | Status |
 |---|---|---|
-| `cobol/` | The original AWS CardDemo, unchanged: `app/cbl` programs, `app/cpy` copybooks, `app/bms` screens, `app/jcl` jobs, `app/data` sample data | **Read-only reference** |
-| `rust/` | The translation: Cargo workspace (`crates/cobol`, `vsam`, `cics`, `online`, `batch`, `carddemo`, `cobridge`), `difftest/` (GnuCOBOL comparisons), `cobridge/` (CICS translator for the original online programs), `tools/` (generators, metrics) | The product |
+| `cobol/` | The original AWS CardDemo, unchanged: `app/cbl` programs, `app/cpy` copybooks, `app/bms` screens, `app/jcl` jobs, `app/data` sample data; `app/app-transaction-type-db2` the DB2 module (in scope since 2026-12-03) | **Read-only reference** |
+| `rust/` | The translation: Cargo workspace (`crates/cobol`, `vsam`, `db2`, `cics`, `online`, `batch`, `carddemo`, `cobridge`), `difftest/` (GnuCOBOL comparisons), `cobridge/` (CICS translator for the original online programs), `tools/` (generators, metrics) | The product |
 | `demo/` | `demo.py`: COBOL and Rust batch and online screens, side by side, and their comparisons; `web.py` + `web/index.html`: the same in the browser | Demo tooling |
 | `docs/` | Requirements, architecture (COBOL and Rust, derived from the code), manual test suite, demo guide, presentation (Markdown sources + built PDFs) | Deliverables |
 
@@ -21,7 +21,7 @@ cd rust && CC_x86_64_pc_windows_gnu=x86_64-w64-mingw32-gcc CARGO_TARGET_X86_64_P
   cargo build --release --target x86_64-pc-windows-gnu          # Windows build (NFR-09: Linux and Windows)
 #   same variables + CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUNNER=wine: cargo test --release --target x86_64-pc-windows-gnu --workspace
 python3 rust/difftest/run.py          # compile cobol/ with GnuCOBOL, compare all batch outputs with Rust
-python3 rust/cobridge/cicsprep.py     # translate + compile the original online programs for the CICS bridge
+python3 rust/cobridge/cicsprep.py     # translate (EXEC CICS, EXEC SQL) + compile the original online programs and COBTUPDT
 python3 -m unittest rust/difftest/test_online.py               # online.py's report helpers
 python3 rust/difftest/online.py       # run the online tests on Rust and on the original COBOL, compare screens
                                       #   (--rust-only without GnuCOBOL; results in difftest/out-online/)
@@ -29,7 +29,8 @@ CARDDEMO_REGION=cobol cargo test --release -p online --tests -- --test-threads=1
 python3 rust/difftest/coverage.py     # COBOL paragraphs the comparisons enter; every other one needs a reason (out-coverage/coverage.md)
 python3 rust/difftest/fuzz.py batch   # random daily transactions, all batch outputs compared (--seeds N --first S --records R)
 python3 rust/difftest/fuzz.py online  # random keystroke sessions, every screen compared (--seeds N --first S --sessions K --steps T)
-python3 docs/tests/execute.py         # execute the manual test suite (42 cases) -> docs/tests/results.json
+python3 docs/tests/execute.py         # execute the manual test suite (49 cases) -> docs/tests/results.json
+ENGINE="sudo podman" sh rust/tools/db2-check.sh   # one-time check of the db2 crate's Db2 rules on IBM Db2 Community Edition
 python3 demo/demo.py all              # demo: COBOL run, Rust run, compare
 python3 demo/web.py                   # the demo in the browser (http://127.0.0.1:8765/; runs demo.py's commands)
 sh docs/build-all.sh                  # rebuild all PDFs (requirements, architecture, test suite, presentation, quick start)
@@ -58,11 +59,16 @@ When asked to review code (a diff, a branch, a PR, "review this"), **review only
   task; reproduce the order exactly. One Rust function per COBOL paragraph, named after it.
 - **STRING INTO a shorter field truncates** (e.g. WS-RETURN-MSG is 75 bytes, the screen field 78).
 - Every behaviour change must keep `rust/difftest/run.py` at "all outputs identical", `rust/difftest/online.py`
-  at "all screens identical" and the manual suite at "41 of 42 passed" plus TC-DIF-01 "Pass (step 2)" (its step 1
+  at "all screens identical" and the manual suite at "48 of 49 passed" plus TC-DIF-01 "Pass (step 2)" (its step 1
   is an interactive session, never scripted). If a test-case text disagrees with the COBOL, the
   COBOL wins: fix the case text. The online tests can run on the original programs, so check doubtful
   behaviour there instead of guessing.
-- **CICS gives each task fresh WORKING-STORAGE**; the bridge CANCELs every COBOL program after its task.
+- **CICS gives each task fresh WORKING-STORAGE**; the bridge CANCELs every COBOL program after its task. A test of
+  CARDDEMO-COMMAREA *before* DFHCOMMAREA is moved there (COTRTUPC's first IF) sees that fresh storage, not the
+  caller's data.
+- **DB2 module**: SQL goes through the `db2` crate on both sides (Rust programs; original programs via CDSQL/DSNTIAC
+  shims). A COBOL `CALL` sets RETURN-CODE, as the precompiler's `CALL 'DSNHLI'` does. Error texts follow the SQLCA
+  bytes, so keep `Sqlca::to_bytes` and the DSNTIAC rules (KD-17) unchanged unless the Db2 check says otherwise.
   Invalid data moved into numeric fields is compiler-dependent: document it, do not "fix" it.
 - `rust/crates/cobridge` loads GnuCOBOL's libcob at run time (dlopen; `CARDDEMO_LIBCOB` names the exact
   library, with no fallback), so every build works without GnuCOBOL; only running the COBOL programs needs

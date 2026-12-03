@@ -78,16 +78,17 @@ As the code and `CLAUDE.md` state them:
 
 # Workspace and crates
 
-The Cargo workspace `rust/` has seven crates. The lower ones know nothing of the upper ones.
+The Cargo workspace `rust/` has eight crates. The lower ones know nothing of the upper ones.
 
 | Crate | Replaces on the mainframe | Depends on (workspace) | Main external dependencies |
 |---|---|---|---|
 | `cobol` | COBOL data semantics: PICTURE, USAGE, MOVE, STRING, editing, intrinsic functions, EBCDIC | — | `rust_decimal`, `chrono` |
 | `vsam` | VSAM KSDS and alternate indexes, catalog | — | `rusqlite` (bundled SQLite) |
 | `cics` | CICS: tasks, EIB, COMMAREA, XCTL/RETURN, file control, BMS, TD queue | `cobol`, `vsam` | `chrono` |
-| `online` | The 17 online programs | `cobol`, `vsam`, `cics` | `rust_decimal`, `chrono` |
-| `batch` | The batch programs, the JCL job streams, IDCAMS/SORT/QSAM | `cobol`, `vsam` | `rust_decimal`, `anyhow` |
-| `cobridge` | Runs the **original** online COBOL programs on the `cics` runtime (GnuCOBOL, Linux) | `cobol`, `vsam`, `cics`, `online` | `libc` (dlopen of libcob) |
+| `db2` | The DB2 tables of the transaction-type module: one function per static SQL statement, cursors, SQLCA, DSNTIAC | `cobol`, `vsam` | `rusqlite` |
+| `online` | The 17 online programs and the 2 of the DB2 module | `cobol`, `vsam`, `cics`, `db2` | `rust_decimal`, `chrono` |
+| `batch` | The batch programs, the JCL job streams, IDCAMS/SORT/QSAM/DSNTIAUL | `cobol`, `vsam`, `db2` | `rust_decimal` |
+| `cobridge` | Runs the **original** COBOL programs (online ones on the `cics` runtime, the DB2 batch program with `cobbatch`), EXEC SQL included (GnuCOBOL, Linux) | `cobol`, `vsam`, `db2`, `cics`, `online` | `libc` (dlopen of libcob) |
 | `carddemo` | The executable: terminal UI, job runner, demo menu | all of the above | `clap`, `ratatui`, `crossterm`, `libc` |
 
 ```text
@@ -98,6 +99,8 @@ The Cargo workspace `rust/` has seven crates. The lower ones know nothing of the
              cics      |       cics
              /  \      |       /  \
          cobol  vsam ◄─┘   cobol  vsam          (batch also depends on cobol)
+                  ▲
+                 db2 (on the vsam store; used by online, batch and cobridge)
 ```
 
 Minimum Rust version 1.88 (`rust-version` in the workspace, checked: the locked dependencies need it).
@@ -250,6 +253,22 @@ pub type StepResult = Result<i32, Abend>;                    // return code, or 
 | `readers` | `CBACT01C` (with the assembler `COBDATFT`), `CBACT02C`, `CBACT03C`, `CBCUS01C`, `CBTRN01C` (job `DALYVRFY`, which has no JCL in the original) |
 | `jobs` | the JCL job streams; `COBSWAIT`/`MVSWAIT` as job `WAITSTEP` |
 
+## `db2`: the DB2 tables
+
+```rust
+pub struct Db2<'a>;                       // Db2::new(&vsam): the tables in the same SQLite store (same unit of work)
+impl Db2 { select_dummy, select_type, insert_type, update_type, delete_type, count_types, types, categories, reload }
+pub struct TypeCursor;                    // C-TR-TYPE-FORWARD / -BACKWARD: open (host variables read at OPEN), fetch, close
+pub struct Sqlca;                         // sqlcode, tokens, rows, sqlstate; to_bytes(): the COBOL SQLCA (136 bytes)
+pub fn dsntiac(&Sqlca, area, lrecl) -> i32;   // message text; return codes 0/4/8/12 as DSNTIAR's
+pub fn varchar_in / varchar_out;          // level-49 VARCHAR host variables
+```
+
+Not an SQL engine: each of the module's static statements has one function with Db2's results (padding and EBCDIC
+order in comparisons, case-sensitive `LIKE`, SQLCODEs 0/+100/−803/−532/−404/−311/−501/−502/−904). The tables are
+created and loaded on first use from the original `ctl/DB2LTTYP.ctl` and `ctl/DB2LTCAT.ctl`. `rust/tools/db2-check.sh`
+checks the shared rules once on IBM Db2 Community Edition.
+
 ## `cobridge`: the original COBOL programs on the Rust runtime
 
 ```rust
@@ -301,6 +320,12 @@ GnuCOBOL's C API, carries out the command on the `cics` runtime (`SEND`, `RECEIV
   tells a panic hook so); `in_cobol` tells an exit handler that libcob is ending the process.
 - Supporting files: the IBM copybooks `DFHAID`, `DFHBMSCA`, `DFHATTR` and `DFHEIBLK` in `cobridge/copy/`, and
   `CEEDAYS` in C (`cobridge/ceedays.c`).
+- **EXEC SQL** (DB2 module): `cicsprep.py` copies the `EXEC SQL INCLUDE` members in, drops `DECLARE TABLE/CURSOR`,
+  and turns every other statement into `CALL 'CDSQL' USING BY CONTENT <descriptor> BY REFERENCE <host variables> SQLCA`
+  (descriptor `SQL <op> [<cursor>] T=<types>`). `CDSQL.so` (`cdsql.c`) and `DSNTIAC.so` (`dsntiac.c`) forward to
+  `cobridge::sql`, which runs the statement on the `db2` crate and fills the SQLCA; DSNTIAC gets the program's real
+  storage, so its record length is read as a fullword. `cobridge::run_batch` and the binary `cobbatch <store> <PROGRAM>`
+  run the batch program COBTUPDT on a store.
 
 ## `carddemo`: the executable
 

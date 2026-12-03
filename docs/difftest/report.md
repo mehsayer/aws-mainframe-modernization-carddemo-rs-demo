@@ -44,6 +44,9 @@ Run date 2022-07-01T12:00:00 (both sides), INTCALC PARM 2022071800, TRANREPT 202
 | CBIMPORT (patched FD, KD-12) | CARDOUT | 50 / 50 records | identical |
 | CBIMPORT (patched FD, KD-12) | ERROUT | 1 / 1 records | identical |
 | CBIMPORT (patched FD, KD-12) | SYSOUT | 14 / 14 lines | identical |
+| MNTTRDB2 / COBTUPDT (DB2) | return code | 0 / 0 | identical |
+| MNTTRDB2 / COBTUPDT (DB2) | TRANSACTION_TYPE table | 8 / 8 lines | identical |
+| MNTTRDB2 / COBTUPDT (DB2) | SYSOUT | 31 / 31 lines | identical |
 
 Note 1: READACCT / CBACT01C, ARRYFILE (OCCURS, COMP-3): GnuCOBOL INITIALIZE leaves signed DISPLAY zeros unsigned ('0'); IBM INITIALIZE acts as MOVE ZERO and sets the positive sign ('{' = X'C0'), as the Rust port does. Bytes 80 and 99 normalised.
 

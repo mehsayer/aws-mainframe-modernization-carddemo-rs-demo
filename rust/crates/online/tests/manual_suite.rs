@@ -756,3 +756,157 @@ fn tc_bat_07() {
     batch::repro::reset(&r.vsam, &seed()).unwrap();
     assert!(t0.elapsed().as_millis() < 1000, "step 2: reset under a second");
 }
+
+// ------------------------------------------------------------------ DB2 module (transaction types)
+
+/// INPFILE of TC-DB2-07 step 1 (53-byte records).
+const DB2_INPFILE: &[&str] = &["A08CHARGEBACK", "A09FEE", "A10CASH BACK", "A11PAYMENT REVERSAL", "A12WRITE OFF", "A01DUPLICATE", "D07"];
+
+fn mnttrdb2(r: &Region, name: &str) -> (PathBuf, JobOpts, Vec<batch::jobs::StepLog>) {
+    let (root, o) = job_env(r, name);
+    let data: Vec<u8> = DB2_INPFILE.iter().flat_map(|x| format!("{x:<53}").into_bytes()).collect();
+    std::fs::write(root.join("datasets/INPFILE"), data).unwrap();
+    let logs = run(r, &root, &o, "MNTTRDB2");
+    (root, o, logs)
+}
+
+#[test]
+fn tc_db2_01() {
+    let r = region();
+    let mut t = admin(&r);
+    t.typ("OPTION", "6").enter();
+    assert!(t.map() == "CTRTUPA" && t.dump().contains("Enter transaction type to be maintained"), "step 1");
+    t.enter();
+    assert_eq!(t.msg(), "Tran Type code must be supplied.", "step 2");
+    t.typ("TRTYPCD", "A1").enter();
+    assert_eq!(t.msg(), "Tran Type code must be numeric.", "step 3");
+    t.typ("TRTYPCD", "00").enter();
+    assert_eq!(t.msg(), "Tran Type code must not be zero.", "step 3");
+    t.typ("TRTYPCD", "2").enter();
+    let d = t.dump();
+    assert!(t.field("TRTYPCD") == "02" && t.field("TRTYDSC") == "PAYMENT" && d.contains("F4=Delete") && d.contains("F12=Cancel"), "step 4\n{d}");
+    t.typ("TRTYDSC", "Payment received").enter();
+    assert!(t.dump().contains("Changes validated.Press F5 to save"), "step 5");
+    t.key(Aid::Pf(5));
+    assert!(t.dump().contains("Changes committed to database"), "step 6");
+    t.key(Aid::Pf(3));
+    assert_eq!(t.map(), "COADM1A", "step 7");
+}
+
+#[test]
+fn tc_db2_02() {
+    let r = region();
+    let mut t = admin(&r);
+    t.typ("OPTION", "6").enter();
+    t.typ("TRTYPCD", "09").enter();
+    assert!(t.msg() == "No record found for this key in database" && t.dump().contains("Press F05 to add. F12 to cancel"), "step 1");
+    t.key(Aid::Pf(5));
+    assert!(t.dump().contains("Enter new transaction type details."), "step 2");
+    t.typ("TRTYDSC", "Chargeback").enter();
+    assert!(t.dump().contains("Changes validated.Press F5 to save"), "step 2");
+    t.key(Aid::Pf(5));
+    assert!(t.dump().contains("Changes committed to database"), "step 2");
+    t.enter();
+    t.typ("TRTYPCD", "9").enter();
+    assert_eq!((t.field("TRTYPCD").as_str(), t.field("TRTYDSC").as_str()), ("09", "Chargeback"), "step 3");
+    t.key(Aid::Pf(4));
+    assert!(t.dump().contains("Delete this record ? Press F4 to confirm"), "step 4");
+    t.key(Aid::Pf(4));
+    assert!(t.dump().contains("Delete successful."), "step 4");
+}
+
+#[test]
+fn tc_db2_03() {
+    let r = region();
+    let mut t = admin(&r);
+    t.typ("OPTION", "6").enter();
+    t.typ("TRTYPCD", "1").enter();
+    t.key(Aid::Pf(4)).key(Aid::Pf(4));
+    assert!(t.msg().starts_with("Please delete associated child records first:SQLCODE : -532:"), "step 1: {}", t.msg());
+    t.enter();
+    assert!(t.s.screen.text.as_deref().unwrap_or("").contains("abend 9999"), "step 2");
+}
+
+/// Types 08..12 as TC-DB2-07 step 1 adds them.
+fn db2_more_types(r: &Region) {
+    mnttrdb2(r, "db2types");
+}
+
+#[test]
+fn tc_db2_04() {
+    let r = region();
+    db2_more_types(&r);
+    let mut t = admin(&r);
+    t.typ("OPTION", "5").enter();
+    assert_eq!((t.map(), t.field("TRTTYP1").as_str(), t.field("TRTTYP7").as_str(), t.field("PAGENO").as_str()), ("CTRTLIA", "01", "07", "1"), "step 1");
+    t.key(Aid::Pf(7));
+    assert_eq!(t.msg(), "No previous pages to display", "step 2");
+    t.key(Aid::Pf(8));
+    assert_eq!((t.field("TRTTYP1").as_str(), t.field("TRTTYP5").as_str(), t.field("TRTTYP6").as_str()), ("08", "12", ""), "step 3");
+    assert_eq!(t.msg(), "No more pages for these search conditions", "step 3");
+    t.key(Aid::Pf(7));
+    assert_eq!(t.field("TRTTYP1"), "01", "step 4");
+    t.key(Aid::Pf(3));
+    assert_eq!(t.map(), "COADM1A", "step 4");
+}
+
+#[test]
+fn tc_db2_05() {
+    let r = region();
+    let mut t = admin(&r);
+    t.typ("OPTION", "5").enter();
+    t.typ("TRTYPE", "03").enter();
+    assert_eq!((t.field("TRTTYP1").as_str(), t.field("TRTYPD1").as_str(), t.field("TRTTYP2").as_str()), ("03", "CREDIT", ""), "step 1");
+    t.typ("TRTYPE", "1").enter();
+    assert_eq!(t.msg(), "TYPE CODE FILTER,IF SUPPLIED MUST BE A 2 DIGIT NUMBER", "step 2");
+    assert_eq!(color(&t, "TRTYPE"), Color::Red, "step 2: red");
+    t.typ("TRTYPE", "99").enter();
+    assert_eq!(t.msg(), "No Records found for these filter conditions", "step 3");
+    t.typ("TRTYPE", "").typ("TRDESC", "PAY").enter();
+    assert_eq!((t.field("TRTTYP1").as_str(), t.field("TRTTYP2").as_str()), ("02", ""), "step 4");
+    t.typ("TRDESC", "pay").enter();
+    assert_eq!(t.msg(), "No Records found for these filter conditions", "step 5");
+}
+
+#[test]
+fn tc_db2_06() {
+    let r = region();
+    let mut t = admin(&r);
+    t.typ("OPTION", "5").enter();
+    t.typ("TRTSEL2", "X").enter();
+    assert_eq!(t.msg(), "Action code selected is invalid", "step 1");
+    t.typ("TRTSEL2", "U").typ("TRTSEL3", "D").enter();
+    assert_eq!(t.msg(), "Please select only 1 action", "step 2");
+    t.typ("TRTSEL3", "").enter();
+    assert!(t.dump().contains("Update HIGHLIGHTED row. Press F10 to save"), "step 3");
+    t.typ("TRTYPD2", "PAYMENT RECEIVED").enter();
+    t.key(Aid::Pf(10));
+    assert!(t.dump().contains("HIGHLIGHTED row was updated") && t.field("TRTYPD2") == "PAYMENT RECEIVED", "step 3\n{}", t.dump());
+    t.enter();
+    t.typ("TRTSEL7", "D").enter();
+    assert!(t.dump().contains("Delete HIGHLIGHTED row ? Press F10 to confirm"), "step 4");
+    t.key(Aid::Pf(10));
+    assert_eq!(t.msg(), "Please delete associated child records first: SQLCODE: -532 DSNTIAC CD08", "step 4");
+}
+
+#[test]
+fn tc_db2_07() {
+    let r = region();
+    let (root, o, logs) = mnttrdb2(&r, "db207");
+    let out = sysout(&logs);
+    assert_eq!(out.iter().filter(|l| l.as_str() == "RECORD INSERTED SUCCESSFULLY").count(), 5, "step 1");
+    assert!(out.iter().any(|l| l.trim_end() == "Error accessing: TRANSACTION_TYPE table. SQLCODE: -803"), "step 1");
+    assert!(out.iter().any(|l| l.trim_end() == "Error accessing: TRANSACTION_TYPE table. SQLCODE: -532"), "step 1");
+    assert_eq!(logs.last().unwrap().rc.as_ref().ok(), Some(&4), "step 1: RC 4");
+    run(&r, &root, &o, "TRANEXTR");
+    let ext = std::fs::read(root.join("datasets/AWS.M2.CARDDEMO.TRANTYPE.PS")).unwrap();
+    assert_eq!(ext.len(), 12 * 60, "step 2");
+    assert_eq!(&ext[..60], format!("01{:<50}00000000", "PURCHASE").as_bytes(), "step 2");
+    assert_eq!(std::fs::read(root.join("datasets/AWS.M2.CARDDEMO.TRANCATG.PS")).unwrap().len(), 18 * 60, "step 2");
+    assert!(root.join("datasets/AWS.M2.CARDDEMO.TRANTYPE.BKUP.G0001V00").exists(), "step 2: backup");
+    run(&r, &root, &o, "TRANTYPE");
+    assert_eq!(r.vsam.count("TRANTYPE").unwrap(), 12, "step 3");
+    run(&r, &root, &o, "CREADB21");
+    let db = db2::Db2::new(&r.vsam);
+    assert_eq!((db.types(false).unwrap().len(), db.categories().unwrap().len()), (7, 18), "step 4");
+}

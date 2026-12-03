@@ -1,7 +1,7 @@
 ---
 title: "CardDemo — Software Requirements Specification"
 subtitle: "Derived from the COBOL/CICS/VSAM source for the Rust re-implementation"
-date: "2026-11-06 — version 1.2"
+date: "2026-12-03 — version 1.3"
 author: "Illia Burov (prepared with Claude Code)"
 toc: true
 toc-depth: 2
@@ -50,13 +50,13 @@ The scope is the **base application** only:
 - the VSAM data model
 - the batch job streams
 
-The optional modules are **out of scope**: credit-card authorisations
-(IMS/DB2/MQ), transaction type management (DB2), and the MQ account/date inquiry.
-Where a base program refers to an optional module, these requirements describe what
-the base program does when that module is *not installed*:
+The optional module **transaction type management (DB2)** is in scope since version 1.3
+(chapter "DB2 Module — Transaction Type Maintenance"): admin menu options 5–6 and its batch jobs.
+The other optional modules are **out of scope**: credit-card authorisations (IMS/DB2/MQ) and the
+MQ account/date inquiry. Where a base program refers to one of them, these requirements describe
+what the base program does when that module is *not installed*:
 
 - main menu option 11
-- admin menu options 5–6
 
 ## Conventions
 

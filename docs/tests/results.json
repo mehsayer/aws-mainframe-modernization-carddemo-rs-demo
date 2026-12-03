@@ -1,5 +1,5 @@
 {
- "date": "2026-11-08",
+ "date": "2026-12-03",
  "tester": "Claude Code (scripted)",
  "results": {
   "TC-SGN-01": {
@@ -164,11 +164,39 @@
   },
   "TC-BAT-08": {
    "result": "Pass",
-   "notes": "difftest/run.py: 40 comparisons, all identical"
+   "notes": "difftest/run.py: 43 comparisons, all identical"
+  },
+  "TC-DB2-01": {
+   "result": "Pass",
+   "notes": "scripted terminal; same case on the original COBOL: passes"
+  },
+  "TC-DB2-02": {
+   "result": "Pass",
+   "notes": "scripted terminal; same case on the original COBOL: passes"
+  },
+  "TC-DB2-03": {
+   "result": "Pass",
+   "notes": "scripted terminal; same case on the original COBOL: passes"
+  },
+  "TC-DB2-04": {
+   "result": "Pass",
+   "notes": "scripted terminal; same case on the original COBOL: passes"
+  },
+  "TC-DB2-05": {
+   "result": "Pass",
+   "notes": "scripted terminal; same case on the original COBOL: passes"
+  },
+  "TC-DB2-06": {
+   "result": "Pass",
+   "notes": "scripted terminal; same case on the original COBOL: passes"
+  },
+  "TC-DB2-07": {
+   "result": "Pass",
+   "notes": "scripted terminal; same case on the original COBOL: passes"
   },
   "TC-DIF-01": {
    "result": "Pass (step 2)",
-   "notes": "step 2: 399/399 screens identical; step 1 (interactive side by side) is manual, not run by the script"
+   "notes": "step 2: 564/564 screens identical; step 1 (interactive side by side) is manual, not run by the script"
   }
  }
 }

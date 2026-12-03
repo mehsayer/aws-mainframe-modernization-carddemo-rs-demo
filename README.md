@@ -9,7 +9,7 @@
 ## What this project is
 
 CardDemo is AWS's sample of a credit-card system for an IBM mainframe: COBOL programs, CICS screens, VSAM
-files and JCL batch jobs. This project translates the base application into **Rust** with **Claude Code**,
+files and JCL batch jobs. This project translates the base application and its DB2 module into **Rust** with **Claude Code**,
 faithfully: the same screens, messages, record layouts, reports and statements, down to the defects of the
 original, which are kept on purpose and documented. It runs on Linux and Windows without a mainframe, CICS
 or a COBOL runtime.
@@ -19,15 +19,19 @@ or a COBOL runtime.
 - **All 30 programs translated**: 17 online screen programs (sign-on, menus, accounts, cards, transactions,
   bill payment, reports, user administration) and the 13 batch programs with their JCL jobs (posting,
   interest, statements, transaction report, file utilities).
+- **The DB2 module too** (transaction type maintenance, admin menu options 5 and 6): its 2 screen programs, its
+  batch program and its unload job, on DB2 tables in the same embedded database. No DB2 database ships with
+  CardDemo: the tables and their rows come from the module's own SQL scripts (job `CREADB21`), loaded unchanged.
 - **Proven identical to the original**: the original COBOL programs are compiled with GnuCOBOL and run on
-  the same data. All 40 batch outputs match byte for byte. All 399 screens of the scripted online sessions
+  the same data. All 43 batch outputs match byte for byte. All 564 screens of the scripted online sessions
   match field by field, including colours, attributes and the cursor; the online originals run unchanged
-  on a small CICS stand-in (`rust/cobridge`). The comparisons enter 92% of the original's COBOL paragraphs, with
+  on a small CICS stand-in (`rust/cobridge`), and the DB2 programs' SQL runs through a small DB2 stand-in on the
+  same tables. The comparisons enter 92% of the original's COBOL paragraphs, with
   a stated reason for each of the others; random transaction files and keystroke sessions (differential fuzzing) compare
   the same way, and [CI](.github/workflows/ci.yml) runs all of it on every push.
 - **Specified and tested**: a requirements specification (functional and non-functional requirements,
-  traced to the COBOL sources), a manual test suite of 42 cases with its execution log (41 passed by script, the 42nd
-  partly manual), and 15 defects of the original found and documented.
+  traced to the COBOL sources), a manual test suite of 49 cases with its execution log (48 passed by script, the 49th
+  partly manual), and 23 defects of the original found and documented.
 - **A demo anyone can run**: [Releases](https://github.com/mehsayer/aws-mainframe-modernization-carddemo-rs-demo/releases)
   has the translation as one program with the sample data. On Windows, unpack the zip and double-click
   `carddemo.exe`; on Linux, unpack the tar.gz and run `./carddemo`. A menu offers the online screens, the

@@ -357,3 +357,17 @@ Kept from the original (candidate KDs): WS-RETURN-MSG is never cleared, so a sho
 previous one; 9999-ABEND only sets RETURN-CODE 4 and processing continues, and the next SQL call (CALL 'DSNHLI') sets
 it back to 0. Not reproducible: if INPFILE cannot be opened the original loops for ever (READ on an unopened file
 never reaches AT END); the Rust step ends with U0999. A missing INPFILE data set is an allocation error (step not run).
+
+### 2026-12-03: DB2 module, phases 4 and 5 (online programs, documents)
+Phase 4: Rust COTRTUPC (CTTU) and COTRTLIC (CTLI), one function per paragraph with the working-storage flags kept as
+COBOL bytes; maps COTRTLI/COTRTUP and transactions CTTU/CTLI registered; admin menu options 5 and 6 now reach their
+programs (KD-14 can no longer happen in CardDemo as shipped). New online sessions (`tests/trantypes.rs`, 8) and
+manual cases TC-DB2-01..07. The first screen comparison found one translation error: COTRTUPC's first IF tests
+CARDDEMO-COMMAREA before DFHCOMMAREA is moved there, so it sees fresh storage (only EIBCALEN = 0 counts); fixed.
+Results: online.py 564 of 564 screens identical, online fuzzing (4 seeds) identical, run.py 43 outputs identical,
+manual suite 48 of 49 passed plus TC-DIF-01 "Pass (step 2)". Clippy clean (also the old unused `anyhow` in batch).
+Phase 5: requirements 1.3 (chapter "DB2 Module", FR-TT-DATA/TTU/TTL/TTB, 21 requirements; KD-17..24; KD-14 rewritten;
+totals 188 FR, 23 KD), architecture documents (COBOL: chapter "The DB2 module"; Rust: `db2` crate, EXEC SQL in the
+bridge), test suite, README, DEMO.md, CLAUDE.md, both decks ("the DB2 module, added later; its rows come from its own
+SQL scripts"), all PDFs rebuilt. Not done yet: paragraph coverage of the three DB2 programs (coverage.py) and the
+one-time check on Db2 Community Edition (needs a rootful container: `ENGINE="sudo podman" sh rust/tools/db2-check.sh`).

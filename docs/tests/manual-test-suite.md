@@ -136,16 +136,18 @@ Pass / Fail in the execution log at the end. Messages must match **exactly**, in
 
 ## TC-ADM-01 — Admin menu
 
-**Requirements:** FR-ADM-01..04, KD-14  
+**Requirements:** FR-ADM-01..04  
 **Precondition:** Data reset (`carddemo reset`); signed on as ADMIN001 / PASSWORD (admin menu shown)
 
 | # | Action | Expected result |
 |--:|-----------------|---------------------------|
 | 1 | Inspect the menu. | Options 1-6 (User List/Add/Update/Delete (Security), Transaction Type ... (Db2)). |
-| 2 | Type `5`, Enter. | Green message `This option is not installed ...` (Db2 module out of scope). |
-| 3 | Type `7`, Enter. | The menu is redrawn without a message: the input is ignored once after a not-installed option (KD-14). |
-| 4 | Type `7`, Enter again. | `Please enter a valid option number...` |
-| 5 | Press F3. | Sign-on screen. |
+| 2 | Type `5`, Enter. | Transaction type list (`CTLI`): types `01` to `07` on page 1. |
+| 3 | Press F3. | Admin menu. |
+| 4 | Type `6`, Enter. | Transaction type maintenance (`CTTU`): `Enter transaction type to be maintained`. |
+| 5 | Press F3. | Admin menu. |
+| 6 | Type `7`, Enter. | `Please enter a valid option number...` |
+| 7 | Press F3. | Sign-on screen. |
 
 # User administration
 
@@ -531,18 +533,107 @@ Pass / Fail in the execution log at the end. Messages must match **exactly**, in
 | 1 | In `rust/`: `python3 difftest/run.py`. | Builds the original batch programs with GnuCOBOL, runs them and the Rust port on the same data, and prints the report (also in `difftest/out/report.md`). |
 | 2 | Read the result table. | Every row is `identical` (one row marked with an accepted GnuCOBOL difference, explained under the table); `Overall: all outputs identical`; exit code 0. |
 
+# DB2
+
+
+## TC-DB2-01 — Transaction type maintenance: find and change
+
+**Requirements:** FR-TTU-01..05, FR-TTU-08  
+**Precondition:** Data reset (`carddemo reset`); signed on as ADMIN001 / PASSWORD (admin menu shown)
+
+| # | Action | Expected result |
+|--:|-----------------|---------------------------|
+| 1 | Type `6`, Enter. | Transaction type maintenance (`CTTU`, `COTRTUPC`): `Enter transaction type to be maintained`. |
+| 2 | Press Enter. | `Tran Type code must be supplied.` |
+| 3 | Type `A1`, Enter; then `00`, Enter. | `Tran Type code must be numeric.`, then `Tran Type code must not be zero.` |
+| 4 | Type `2`, Enter. | Type `02` with description `PAYMENT`; F4=Delete and F12=Cancel shown. |
+| 5 | Change the description to `Payment received`, Enter. | `Changes validated.Press F5 to save`. |
+| 6 | Press F5. | `Changes committed to database`. |
+| 7 | Press F3. | Admin menu. |
+
+## TC-DB2-02 — Add and delete a transaction type
+
+**Requirements:** FR-TTU-06, FR-TTU-07  
+**Precondition:** Data reset (`carddemo reset`); signed on as ADMIN001 / PASSWORD (admin menu shown)
+
+| # | Action | Expected result |
+|--:|-----------------|---------------------------|
+| 1 | Type `6`, Enter; type `09`, Enter. | `No record found for this key in database`; `Press F05 to add. F12 to cancel`. |
+| 2 | Press F5; type the description `Chargeback`, Enter; press F5. | `Enter new transaction type details.`, then `Changes validated.Press F5 to save`, then `Changes committed to database`. |
+| 3 | Press Enter; type `9`, Enter. | Type `09`, description `Chargeback`. |
+| 4 | Press F4, then F4 again. | `Delete this record ? Press F4 to confirm`, then `Delete successful.` |
+
+## TC-DB2-03 — Refused delete and the abend that follows (original defect)
+
+**Requirements:** FR-TTU-07, KD-20  
+**Precondition:** Data reset (`carddemo reset`); signed on as ADMIN001 / PASSWORD (admin menu shown)
+
+| # | Action | Expected result |
+|--:|-----------------|---------------------------|
+| 1 | Type `6`, Enter; type `1`, Enter; press F4 twice. | `Please delete associated child records first:SQLCODE : -532:` followed by the SQLCA's message tokens: type 01 has categories. |
+| 2 | Press Enter. | The task ends with abend 9999 (state 8 is not handled: `UNEXPECTED DATA SCENARIO`). |
+
+## TC-DB2-04 — Transaction type list and paging
+
+**Requirements:** FR-TTL-01, FR-TTL-02, FR-TTL-06  
+**Precondition:** Data reset (`carddemo reset`); signed on as ADMIN001 / PASSWORD (admin menu shown); types `08` to `12` added (TC-DB2-07 step 1 or option 6)
+
+| # | Action | Expected result |
+|--:|-----------------|---------------------------|
+| 1 | Type `5`, Enter. | Transaction type list (`CTLI`, `COTRTLIC`): types `01` to `07`, page 1. |
+| 2 | Press F7. | `No previous pages to display`. |
+| 3 | Press F8. | Page 2: types `08` to `12` and `No more pages for these search conditions`. |
+| 4 | Press F7, then F3. | Page 1 again, then the admin menu. |
+
+## TC-DB2-05 — List filters
+
+**Requirements:** FR-TTL-03  
+**Precondition:** Data reset (`carddemo reset`); signed on as ADMIN001 / PASSWORD (admin menu shown); transaction type list shown
+
+| # | Action | Expected result |
+|--:|-----------------|---------------------------|
+| 1 | Type filter `03`, Enter. | One row: `03 CREDIT`. |
+| 2 | Type filter `1`, Enter. | `TYPE CODE FILTER,IF SUPPLIED MUST BE A 2 DIGIT NUMBER`, filter in red. |
+| 3 | Type filter `99`, Enter. | `No Records found for these filter conditions`. |
+| 4 | Clear the type filter; description filter `PAY`, Enter. | Only types whose description contains `PAY` (`02 PAYMENT`). |
+| 5 | Description filter `pay`, Enter. | `No Records found for these filter conditions`: the comparison is case-sensitive. |
+
+## TC-DB2-06 — Update and delete in the list
+
+**Requirements:** FR-TTL-04, FR-TTL-05, KD-17  
+**Precondition:** Data reset (`carddemo reset`); signed on as ADMIN001 / PASSWORD (admin menu shown); transaction type list shown
+
+| # | Action | Expected result |
+|--:|-----------------|---------------------------|
+| 1 | Type `X` in the selection field of row 2, Enter. | `Action code selected is invalid`. |
+| 2 | Type `U` on row 2 and `D` on row 3, Enter. | `Please select only 1 action`. |
+| 3 | Clear row 3, Enter; change row 2's description to `PAYMENT RECEIVED`, Enter; press F10. | `Update HIGHLIGHTED row. Press F10 to save`, then `HIGHLIGHTED row was updated`. |
+| 4 | Press Enter; type `D` on row 7, Enter; press F10. | `Delete HIGHLIGHTED row ? Press F10 to confirm`, then `Please delete associated child records first: SQLCODE: -532 DSNTIAC CD08` (KD-17). |
+
+## TC-DB2-07 — Batch maintenance, extract and reload
+
+**Requirements:** FR-TTB-01..03, FR-TT-DATA-04, KD-18, KD-23  
+**Precondition:** Data reset (`carddemo reset`)
+
+| # | Action | Expected result |
+|--:|-----------------|---------------------------|
+| 1 | Write `datasets/INPFILE` with 53-byte records `A08CHARGEBACK`, `A09FEE`, `A10CASH BACK`, `A11PAYMENT REVERSAL`, `A12WRITE OFF`, `A01DUPLICATE`, `D07`; `carddemo job MNTTRDB2`. | `RECORD INSERTED SUCCESSFULLY` five times; `Error accessing: TRANSACTION_TYPE table. SQLCODE: -803` and `... SQLCODE: -532`; the step ends with RC 4. |
+| 2 | `carddemo job TRANEXTR`. | `TRANTYPE.PS`: 12 records of 60 bytes (type, description in capitals as stored, `00000000`); `TRANCATG.PS`: 18 records; the previous files backed up to new generations. |
+| 3 | `carddemo job TRANTYPE`. | The VSAM file TRANTYPE is loaded from the extract: 12 records. |
+| 4 | `carddemo job CREADB21`. | The tables are back to the 7 shipped types and 18 categories. |
+
 # Comparison with the original
 
 
 ## TC-DIF-01 — Online screens: original COBOL vs Rust
 
-**Requirements:** NFR-01, NFR-15, KD-14..16  
+**Requirements:** NFR-01, NFR-15, KD-15, KD-16  
 **Precondition:** GnuCOBOL 3.x installed; `cargo build --release`
 
 | # | Action | Expected result |
 |--:|-----------------|---------------------------|
 | 1 | `python3 demo/demo.py online-cobol` in one window and `python3 demo/demo.py online` in another; sign on as USER0001 and go through account view, card list and bill payment in both. | Both show the same screens, messages and results; the header shows the same program names. |
-| 2 | `python3 demo/demo.py online-compare`. | Every test passes on both; `Screens compared: 399; identical: 399` with two accepted compiler differences; `Overall: all screens identical, all tests pass on both`. |
+| 2 | `python3 demo/demo.py online-compare`. | Every test passes on both; `Screens compared: 564; identical: 564` with two accepted compiler differences; `Overall: all screens identical, all tests pass on both`. |
 
 # Requirements coverage
 
@@ -569,59 +660,70 @@ Pass / Fail in the execution log at the end. Messages must match **exactly**, in
 | FR-TRA | TC-TRA-01, TC-TRA-02 |
 | FR-TRL | TC-TRL-01 |
 | FR-TRV | TC-TRV-01 |
+| FR-TT-DATA | TC-DB2-07 |
+| FR-TTB | TC-DB2-07 |
+| FR-TTL | TC-DB2-04, TC-DB2-05, TC-DB2-06 |
+| FR-TTU | TC-DB2-01, TC-DB2-02, TC-DB2-03 |
 | FR-USR-ADD | TC-USR-05 |
 | FR-USR-DEL | TC-USR-07 |
 | FR-USR-LST | TC-USR-01, TC-USR-02, TC-USR-04 |
 | FR-USR-UPD | TC-USR-06 |
 
-42 test cases, 127 steps; 25 of 25 functional requirement groups covered.
+49 test cases, 159 steps; 29 of 29 functional requirement groups covered.
 
 
 # Execution log
 
-Executed 2026-11-08 by Claude Code (scripted): the online and batch cases run through the same 3270 screen model the terminal UI uses (`rust/crates/online/tests/manual_suite.rs`, one test per case, every step asserted); TC-BAT-08 runs the GnuCOBOL differential test. Re-run with `python3 docs/tests/execute.py`. **41 of 42 passed**; for 1 more the automated part passed and the manual part was not executed (see the notes).
+Executed 2026-12-03 by Claude Code (scripted): the online and batch cases run through the same 3270 screen model the terminal UI uses (`rust/crates/online/tests/manual_suite.rs`, one test per case, every step asserted); TC-BAT-08 runs the GnuCOBOL differential test. Re-run with `python3 docs/tests/execute.py`. **48 of 49 passed**; for 1 more the automated part passed and the manual part was not executed (see the notes).
 
 | Test case | Date | Tester | Result | Notes |
 |---|---|---|---|---|
-| TC-SGN-01 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-SGN-02 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-SGN-03 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-SGN-04 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-SGN-05 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-MEN-01 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-MEN-02 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-MEN-03 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-MEN-04 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-ADM-01 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-USR-01 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-USR-02 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-USR-03 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-USR-04 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-USR-05 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-USR-06 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-USR-07 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-ACV-01 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-ACV-02 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-ACU-01 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-ACU-02 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-ACU-03 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-CDL-01 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-CDL-02 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-CDV-01 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-CDV-02 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-CDU-01 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-TRL-01 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-TRV-01 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-TRA-01 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-TRA-02 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-BIL-01 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-RPT-01 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-BAT-01 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-BAT-02 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-BAT-03 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-BAT-04 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-BAT-05 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-BAT-06 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-BAT-07 | 2026-11-08 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
-| TC-BAT-08 | 2026-11-08 | Claude Code (scripted) | Pass | difftest/run.py: 40 comparisons, all identical |
-| TC-DIF-01 | 2026-11-08 | Claude Code (scripted) | Pass (step 2) | step 2: 399/399 screens identical; step 1 (interactive side by side) is manual, not run by the script |
+| TC-SGN-01 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-SGN-02 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-SGN-03 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-SGN-04 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-SGN-05 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-MEN-01 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-MEN-02 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-MEN-03 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-MEN-04 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-ADM-01 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-USR-01 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-USR-02 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-USR-03 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-USR-04 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-USR-05 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-USR-06 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-USR-07 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-ACV-01 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-ACV-02 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-ACU-01 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-ACU-02 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-ACU-03 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-CDL-01 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-CDL-02 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-CDV-01 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-CDV-02 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-CDU-01 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-TRL-01 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-TRV-01 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-TRA-01 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-TRA-02 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-BIL-01 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-RPT-01 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-BAT-01 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-BAT-02 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-BAT-03 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-BAT-04 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-BAT-05 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-BAT-06 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-BAT-07 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-BAT-08 | 2026-12-03 | Claude Code (scripted) | Pass | difftest/run.py: 43 comparisons, all identical |
+| TC-DB2-01 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-DB2-02 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-DB2-03 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-DB2-04 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-DB2-05 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-DB2-06 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-DB2-07 | 2026-12-03 | Claude Code (scripted) | Pass | scripted terminal; same case on the original COBOL: passes |
+| TC-DIF-01 | 2026-12-03 | Claude Code (scripted) | Pass (step 2) | step 2: 564/564 screens identical; step 1 (interactive side by side) is manual, not run by the script |

@@ -29,8 +29,13 @@
 | CBTRN01C (DALYVRFY) | `FR-BAT-VER-01` … `FR-BAT-VER-02` | 2 |
 | CBEXPORT, CBIMPORT | `FR-BAT-XPRT-01` … `FR-BAT-XPRT-04` | 4 |
 | COBSWAIT+MVSWAIT, CSUTLDTC, IDCAMS/SORT/IEBGENER steps | `FR-BAT-UTIL-01` … `FR-BAT-UTIL-03` | 3 |
+| DB2 tables (DB2CREAT, DB2LTTYP, DB2LTCAT; CSDB2RWY, CSDB2RPY) | `FR-TT-DATA-01` … `FR-TT-DATA-04` | 4 |
+| COTRTUPC (DB2 module) | `FR-TTU-01` … `FR-TTU-08` | 8 |
+| COTRTLIC (DB2 module) | `FR-TTL-01` … `FR-TTL-06` | 6 |
+| COBTUPDT / MNTTRDB2, TRANEXTR, CREADB21 (DB2 module) | `FR-TTB-01` … `FR-TTB-03` | 3 |
 
-Totals: 162 functional requirements, 8 shared rules in tables, 12 non-functional requirements and 7 known-defect entries.
+Totals: 188 functional requirements, 8 shared rules in tables, 15 non-functional requirements and 23 known-defect
+entries (KD-01 … KD-24; KD-06 withdrawn).
 
 ## Glossary
 

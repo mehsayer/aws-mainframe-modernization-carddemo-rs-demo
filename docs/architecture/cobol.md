@@ -67,10 +67,11 @@ Consequences for the reader:
 ## Scope
 
 The **base application**: 17 online CICS programs, 13 batch COBOL programs, the wait utility `COBSWAIT`,
-2 assembler routines, 17 BMS mapsets, 30 copybooks, 38 JCL members and the CSD. The optional modules in
-`cobol/app/app-*` (credit-card authorisations with IMS/DB2/MQ, transaction-type maintenance with DB2, MQ
-account and date inquiry) are outside the scope, as in the requirements; where base code refers to them, this
-document says so.
+2 assembler routines, 17 BMS mapsets, 30 copybooks, 38 JCL members and the CSD; and, since December 2026, the
+optional module **transaction-type maintenance with DB2** (`cobol/app/app-transaction-type-db2`, chapter "The DB2
+module"). The other optional modules in `cobol/app/app-*` (credit-card authorisations with IMS/DB2/MQ, MQ account
+and date inquiry) are outside the scope, as in the requirements; where base code refers to them, this document
+says so.
 
 # System overview
 
@@ -171,8 +172,8 @@ The menus are table-driven. Each option is an entry (number, name, program, user
 | 2 Account Update | `COACTUPC` | | 2 User Add (Security) | `COUSR01C` |
 | 3 Credit Card List | `COCRDLIC` | | 3 User Update (Security) | `COUSR02C` |
 | 4 Credit Card View | `COCRDSLC` | | 4 User Delete (Security) | `COUSR03C` |
-| 5 Credit Card Update | `COCRDUPC` | | 5 Transaction Type List/Update (Db2) | `COTRTLIC` (optional module) |
-| 6 Transaction List | `COTRN00C` | | 6 Transaction Type Maintenance (Db2) | `COTRTUPC` (optional module) |
+| 5 Credit Card Update | `COCRDUPC` | | 5 Transaction Type List/Update (Db2) | `COTRTLIC` (DB2 module) |
+| 6 Transaction List | `COTRN00C` | | 6 Transaction Type Maintenance (Db2) | `COTRTUPC` (DB2 module) |
 | 7 Transaction View | `COTRN01C` | | | |
 | 8 Transaction Add | `COTRN02C` | | | |
 | 9 Transaction Reports | `CORPT00C` | | | |
@@ -406,6 +407,23 @@ Field-level layouts (every elementary item with its picture and offset) are in t
                  TRAN-TYPE         TRAN-CAT
  USER (SEC-USR-ID): sign-on only, no link to the card data
 ```
+
+# The DB2 module
+
+`cobol/app/app-transaction-type-db2` keeps the transaction types in two DB2 tables and maintains them online and in
+batch; an unload job feeds them back to the VSAM reference files of the base application.
+
+| Part | Source | Role |
+|---|---|---|
+| `COTRTLIC` (CTLI, map `COTRTLI`) | 2,098 lines | List, 7 rows per page with two cursors (`C-TR-TYPE-FORWARD` / `-BACKWARD`), filters on type and description (`LIKE`), update or delete of one row (F10 confirms); F2 → `COTRTUPC` |
+| `COTRTUPC` (CTTU, map `COTRTUP`) | 1,702 lines | One type: look up, change, add (UPDATE, then INSERT on +100), delete |
+| `COBTUPDT` (job `MNTTRDB2`) | 237 lines | Batch add/update/delete from a file of 53-byte records |
+| `CREADB21` + `ctl/DB2CREAT`, `DB2LTTYP`, `DB2LTCAT` | DDL, INSERT scripts | Creates `CARDDEMO.TRANSACTION_TYPE` and `CARDDEMO.TRANSACTION_TYPE_CATEGORY` (foreign key `ON DELETE RESTRICT`) and loads 7 types and 18 categories |
+| `TRANEXTR` | DSNTIAUL unloads | Writes the tables to `TRANTYPE.PS` / `TRANCATG.PS` (60-byte records, the VSAM layouts), after backing up the previous ones |
+| `CSDB2RWY`, `CSDB2RPY`, `dcl/DCLTRTYP`, `DCLTRCAT` | copybooks | SQL working storage, the priming query and the DSNTIAC error message, the DCLGEN host variables |
+
+All SQL is static (about 15 statements); commits are CICS SYNCPOINTs (online) or the end of the batch step. No
+database or data file is shipped: the tables exist only as the DDL and the two INSERT scripts.
 
 # External interfaces
 

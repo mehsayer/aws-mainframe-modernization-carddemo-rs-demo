@@ -144,7 +144,7 @@ who the customers are, which cards and accounts they hold, what they spent and w
 
 The application is **AWS CardDemo**, a public sample built to represent real mainframe banking systems.
 The original code is unchanged in the repository (`cobol/`), next to the translation (`rust/`).
-**In progress: the DB2 module.** No database ships: its rows come from its own SQL scripts, loaded unchanged.
+**Added later: the DB2 module**, proven the same way. No database ships: its rows come from its own SQL scripts.
 
 \footer{CardDemo © Amazon.com, Inc. or its affiliates, used under the Apache License 2.0. The Rust translation is a derived
 work by Illia Burov. This pilot is not affiliated with or endorsed by Amazon Web Services.}
