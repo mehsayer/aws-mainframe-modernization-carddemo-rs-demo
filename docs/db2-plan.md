@@ -1,6 +1,6 @@
 # Plan: the DB2 module (Transaction Type maintenance)
 
-Status: **approved** 2026-12-03 with decisions D1.1 (options 5 and 6 installed by default), D2.1 (our own DSNTIAC
+Status: **done** 2026-12-03 (all five phases; the D3.1 check ran on IBM Db2 12.1 for Linux and confirmed the rules). **Approved** 2026-12-03 with decisions D1.1 (options 5 and 6 installed by default), D2.1 (our own DSNTIAC
 wording) and D3.1 (one check against Db2 Community Edition in phase 1).
 
 ## 1. Scope

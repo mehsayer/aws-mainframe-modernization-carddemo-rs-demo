@@ -372,3 +372,11 @@ bridge), test suite, README, DEMO.md, CLAUDE.md, both decks ("the DB2 module, ad
 SQL scripts"), all PDFs rebuilt. Paragraph coverage now includes the three DB2 programs: 679 of 735 (92%), COBTUPDT 9/9, COTRTLIC 57/62,
 COTRTUPC 63/65, every other paragraph with a reason (COADM01C PGMIDERR-ERR-PARA is no longer reachable). Not done yet: the
 one-time check on Db2 Community Edition (needs a rootful container: `ENGINE="sudo podman" sh rust/tools/db2-check.sh`).
+
+### 2026-12-03: Db2 Community Edition check (D3.1)
+`ENGINE="sudo podman" sh rust/tools/db2-check.sh` on IBM Db2 12.1.6 for Linux. All shared rules as the `db2` crate has
+them: loaded values keep their own length (8, 7, 6, ...), CHAR(50) values keep their blanks, −803/23505, −532, +100/02000,
+too long −433/22001 (z/OS: −404), excess blanks cut, `LIKE` case-sensitive and not padded (1, 0, 3, 0, 1), padded `=`,
+both cursor predicates. KD-24 confirmed: the load scripts run although `COMMIT` follows the INSERT without `;`.
+Product difference: Db2 for Linux reports SQLSTATE 23001 for −532 under `ON DELETE RESTRICT`; the crate keeps z/OS's
+23504, which no screen or output shows.
