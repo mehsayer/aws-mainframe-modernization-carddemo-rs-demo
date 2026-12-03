@@ -157,6 +157,10 @@ impl Vsam {
     pub fn rollback(&self) -> VResult<()> {
         self.conn.execute_batch("ROLLBACK").map_err(|_| Resp::IoErr)
     }
+    /// The SQLite connection, for the DB2 tables (`db2` crate) that share this store and its unit of work.
+    pub fn connection(&self) -> &Connection {
+        &self.conn
+    }
     /// True while a unit of work is open.
     pub fn in_unit_of_work(&self) -> bool {
         !self.conn.is_autocommit()

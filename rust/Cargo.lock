@@ -371,6 +371,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "db2"
+version = "1.0.1"
+dependencies = [
+ "cobol",
+ "rusqlite",
+ "vsam",
+]
+
+[[package]]
 name = "either"
 version = "1.19.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

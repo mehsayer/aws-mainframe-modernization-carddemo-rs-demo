@@ -1,0 +1,12 @@
+[package]
+name = "db2"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The CardDemo DB2 tables (Transaction Type module) on the shared SQLite store"
+
+[dependencies]
+cobol.workspace = true
+vsam.workspace = true
+rusqlite.workspace = true

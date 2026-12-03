@@ -332,3 +332,14 @@ F8 and bill payment on both sides with the same transaction number. Guide: docs/
 The user ran the demo on real Windows (until now only Wine had been used): it works. The management deck (kept outside the
 repository) opens correctly in real PowerPoint, including the chart and the embedded font. Plan for the optional DB2 module
 (Transaction Type maintenance, Admin menu options 5 and 6): `docs/db2-plan.md`, waiting for approval.
+
+### 2026-12-03: DB2 module, phase 1 (the `db2` crate)
+Plan approved with D1.1, D2.1, D3.1 (`docs/db2-plan.md`). New crate `rust/crates/db2`: the two tables of the Transaction
+Type module in the shared SQLite store (same unit of work as the files), installed and loaded on first use from the
+original `ctl/DB2LTTYP.ctl` and `ctl/DB2LTCAT.ctl` (7 types, 18 categories, values keep their own length); one function
+per static SQL statement of COTRTLIC, COTRTUPC and COBTUPDT, the two COTRTLIC cursors, Db2's padding, EBCDIC collation
+and `LIKE` rules, SQLCODEs 0/+100/-803/-532/-404/-311/-501/-502/-904, the SQLCA in IBM layout, and DSNTIAC.
+Finding (candidate KD): CSDB2RWY passes DSNTIAC's record length as a halfword (`WS-DSNTIAC-LRECL PIC S9(4) COMP`) where
+IBM documents a fullword. DSNTIAC then reads X'0048' and the first two bytes of WS-DSNTIAC-ERROR ('DS'), a length out of
+the range 72-240, so it returns 8 and COTRTLIC's DB2 error messages end in `DSNTIAC CD08` instead of the explanation.
+The crate reads a fullword, as documented. `rust/tools/db2-check.sh` (D3.1) is ready; it needs Podman, not installed yet.
