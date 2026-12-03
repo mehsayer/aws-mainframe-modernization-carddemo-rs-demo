@@ -3,11 +3,13 @@
 # container: decision D3.1 of docs/db2-plan.md. Db2 for Linux is not Db2 for z/OS (ASCII collation, SQLCODE -433
 # where z/OS gives -404, no DSNTIAC), so only the rules the two share are checked here.
 #
-#   sh rust/tools/db2-check.sh            # needs podman (or ENGINE=docker), about 4 GB and 5-15 minutes
-#   KEEP=1 sh rust/tools/db2-check.sh     # leave the container running afterwards
+#   ENGINE="sudo podman" sh rust/tools/db2-check.sh   # about 4 GB and 5-15 minutes (or ENGINE="sudo docker")
+#   KEEP=1 ENGINE="sudo podman" sh rust/tools/db2-check.sh   # leave the container running afterwards
+# Db2 needs a rootful container: its startup remounts /database with setuid allowed, which rootless Podman
+# refuses ("mount: /database: permission denied", then SQL1042C, "Db2 did not start").
 # Output: rust/target/db2-check.log (the CLP transcript; each statement is followed by its result).
 set -eu
-ENGINE=${ENGINE:-podman}
+ENGINE=${ENGINE:-sudo podman}
 IMAGE=${IMAGE:-icr.io/db2_community/db2}
 NAME=carddemo-db2check
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -62,7 +64,7 @@ SELECT TR_TYPE FROM CARDDEMO.TRANSACTION_TYPE WHERE TR_TYPE >= '03' AND (('0' = 
 SELECT TR_TYPE FROM CARDDEMO.TRANSACTION_TYPE WHERE TR_TYPE < '04' ORDER BY TR_TYPE DESC;
 EOF
 
-command -v "$ENGINE" >/dev/null || { echo "$ENGINE not found (set ENGINE=docker to use Docker)"; exit 1; }
+command -v "${ENGINE##* }" >/dev/null || { echo "${ENGINE##* } not found (set ENGINE=\"sudo docker\" to use Docker)"; exit 1; }
 $ENGINE rm -f $NAME >/dev/null 2>&1 || true
 echo "Starting $IMAGE (the first run downloads about 3 GB) ..."
 $ENGINE run -d --name $NAME --privileged -e LICENSE=accept -e DB2INSTANCE=db2inst1 -e DB2INST1_PASSWORD=carddemo \
@@ -71,6 +73,9 @@ echo "Waiting for Db2 to finish its setup (5-15 minutes) ..."
 i=0
 until $ENGINE logs $NAME 2>&1 | grep -q 'Setup has completed'; do
   i=$((i + 1)); [ $i -lt 180 ] || { echo "Db2 did not start in 30 minutes; see: $ENGINE logs $NAME"; exit 1; }
+  if [ "$($ENGINE inspect -f '{{.State.Running}}' $NAME 2>/dev/null)" != true ]; then
+    $ENGINE logs $NAME 2>&1 | tail -15; echo "The Db2 container stopped (see above)."; exit 1
+  fi
   sleep 10
 done
 $ENGINE cp "$SQL" $NAME:/tmp/check.sql
